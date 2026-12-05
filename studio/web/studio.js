@@ -2019,7 +2019,19 @@
   async function fbShot() {
     const keep = CFG.screenshotMax;
     CFG.screenshotMax = 1920;
-    try { return await screenshot(); } catch { return null; } finally { CFG.screenshotMax = keep; }
+    // Окно целиком средствами редактора (там, где помощнику обычно показывают не окно, а кадр или холст).
+    const whole = async () => {
+      try {
+        const r = await withTimeout(PC.call('ui.screenshot', {}), 9000, 'снимок');
+        const b64 = r && (r.png || r.pngBase64 || r.png_base64 || r.base64 || r.data);
+        return typeof b64 === 'string' && b64.length > 100 ? await downscale('data:image/png;base64,' + b64) : null;
+      } catch { return null; }
+    };
+    const usual = async () => { try { return await screenshot(); } catch { return null; } };
+    try {
+      const first = FB_APP.id === 'ai-aftereffects' ? whole : usual;
+      return (await first()) || (await (first === whole ? usual : whole)());
+    } finally { CFG.screenshotMax = keep; }
   }
 
   function fbMeta() {
