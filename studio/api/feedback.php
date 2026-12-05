@@ -5,7 +5,8 @@
 // AI Вектор, AI Вёрстка, AI Макеты, AI Чертежи, AI Анимация, AI Звук, AI Видео): лежит в <программа>/api/.
 // Сообщения всех программ складываются в ОДНУ общую папку, поэтому страницу разработчика можно открыть
 // из любой программы:   /<любая программа>/api/feedback.php?admin
-// Файл можно положить и отдельно (например /feedback/index.php) — он ни от чего не зависит.
+// Файл можно положить и отдельно — он ни от чего не зависит: например как /feedback/index.php, тогда страница
+// разработчика открывается по адресу /feedback/ (без «?admin»).
 //
 // Для пользователя (панель помощника):
 //   POST {action:"send", kind:"bug"|"idea", text, shot?: base64 JPEG/PNG, app, appName, build, meta} → {ok, id}
@@ -149,7 +150,7 @@ $FB_ADMIN = false;
     if ($authFile !== '' && is_file($authFile)) {
         require_once $authFile;
         if (!function_exists('isLoggedIn') || !isLoggedIn()) {
-            if (isset($_GET['admin'])) {
+            if (isset($_GET['admin']) || (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !isset($_GET['action']))) {
                 http_response_code(401);
                 header('Content-Type: text/html; charset=utf-8');
                 echo '<!doctype html><meta charset="utf-8"><title>Обратная связь</title><p style="font:16px sans-serif;margin:40px">Войдите в систему, затем откройте эту страницу снова.</p>';
@@ -450,7 +451,8 @@ if ($method === 'POST') {
 }
 
 // ---- страница разработчика
-if ($method === 'GET' && isset($_GET['admin'])) {
+// Открывается и без «?admin»: файл можно положить как /feedback/index.php и заходить по адресу /feedback/.
+if ($method === 'GET' && (isset($_GET['admin']) || $action === '')) {
     if (!$FB_ADMIN) {
         http_response_code(403);
         header('Content-Type: text/html; charset=utf-8');
