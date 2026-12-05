@@ -66,7 +66,14 @@ function fb_fail(int $http, string $message, array $extra = []): void
 }
 
 set_exception_handler(static function (Throwable $e): void {
-    error_log('feedback: ' . $e->getMessage());
+    error_log('feedback: ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && (isset($_GET['admin']) || !isset($_GET['action']))) {
+        http_response_code(500);
+        header('Content-Type: text/html; charset=utf-8');
+        echo '<!doctype html><meta charset="utf-8"><title>Обратная связь</title><body style="font:15px/1.6 system-ui,sans-serif;background:#12121a;color:#e8e8f0;padding:40px">'
+            . '<h2>Страница не открылась</h2><p>' . htmlspecialchars($e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')') . '</p></body>';
+        exit;
+    }
     fb_fail(500, 'Внутренняя ошибка. Подробности — в журнале PHP.');
 });
 
@@ -122,62 +129,67 @@ function fb_env(string $name, string $default = ''): string
 // ---------------------------------------------------------------- кто это
 $FB_USER = ['id' => 'local', 'login' => 'local'];
 $FB_ADMIN = false;
-(function () use (&$FB_USER, &$FB_ADMIN): void {
-    $authFile = '';
-    $anon = fb_env('AI_FEEDBACK_ALLOW_ANON') === '1';
+// Запрос страницы разработчика (а не данных): /feedback/ или ?admin.
+$FB_PAGE = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && (isset($_GET['admin']) || !isset($_GET['action']));
+$FB_AUTH_FILE = '';
+$FB_ANON = fb_env('AI_FEEDBACK_ALLOW_ANON') === '1';
+// ВАЖНО: auth.php подключается здесь, на верхнем уровне файла, а не внутри функции: он создаёт глобальные
+// переменные ($auth, настройки config.php), и внутри функции они оказались бы локальными — getCurrentUser()
+// и isSuperAdmin() тогда падают с ошибкой.
+if (is_file(__DIR__ . '/settings.php')) {
     // Внутри программы — те же настройки входа, что у её помощника и файлов.
-    if (is_file(__DIR__ . '/settings.php')) {
-        if (is_file(__DIR__ . '/llm.php')) {
-            require_once __DIR__ . '/llm.php';
-        }
-        $s = require __DIR__ . '/settings.php';
-        if (is_array($s)) {
-            $authFile = (string)($s['auth_file'] ?? '');
-            $anon = $anon || !empty($s['allow_anonymous']);
+    if (is_file(__DIR__ . '/llm.php')) {
+        require_once __DIR__ . '/llm.php';
+    }
+    $fbSettings = require __DIR__ . '/settings.php';
+    if (is_array($fbSettings)) {
+        $FB_AUTH_FILE = (string)($fbSettings['auth_file'] ?? '');
+        $FB_ANON = $FB_ANON || !empty($fbSettings['allow_anonymous']);
+    }
+    unset($fbSettings);
+}
+if ($FB_AUTH_FILE === '') {
+    $FB_AUTH_FILE = fb_env('AI_FEEDBACK_AUTH_FILE');
+}
+if ($FB_AUTH_FILE === '') {
+    foreach ([__DIR__ . '/../auth.php', __DIR__ . '/../../auth.php', __DIR__ . '/../../../auth.php', '/app/src/auth.php'] as $fbPath) {
+        if (is_file($fbPath)) {
+            $FB_AUTH_FILE = $fbPath;
+            break;
         }
     }
-    if ($authFile === '') {
-        $authFile = fb_env('AI_FEEDBACK_AUTH_FILE');
-    }
-    if ($authFile === '') {
-        foreach ([__DIR__ . '/../auth.php', __DIR__ . '/../../auth.php', __DIR__ . '/../../../auth.php', '/app/src/auth.php'] as $p) {
-            if (is_file($p)) {
-                $authFile = $p;
-                break;
-            }
+    unset($fbPath);
+}
+if ($FB_AUTH_FILE !== '' && is_file($FB_AUTH_FILE)) {
+    require_once $FB_AUTH_FILE;
+    if (!function_exists('isLoggedIn') || !isLoggedIn()) {
+        if ($FB_PAGE) {                                // как остальные страницы суперадминистратора
+            header('Location: /login');
+            exit;
         }
+        fb_fail(401, 'Войдите в систему.', ['login' => true]);
     }
-    if ($authFile !== '' && is_file($authFile)) {
-        require_once $authFile;
-        if (!function_exists('isLoggedIn') || !isLoggedIn()) {
-            if (isset($_GET['admin']) || (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !isset($_GET['action']))) {
-                http_response_code(401);
-                header('Content-Type: text/html; charset=utf-8');
-                echo '<!doctype html><meta charset="utf-8"><title>Обратная связь</title><p style="font:16px sans-serif;margin:40px">Войдите в систему, затем откройте эту страницу снова.</p>';
-                exit;
-            }
-            fb_fail(401, 'Войдите в систему.', ['login' => true]);
-        }
-        $u = function_exists('getCurrentUser') ? getCurrentUser() : null;
-        $id = is_array($u) ? ($u['id'] ?? $u['login'] ?? null) : null;
-        if ($id === null || $id === '') {
-            fb_fail(500, 'auth.php не сообщил, кто вошёл (getCurrentUser).');
-        }
-        $FB_USER = ['id' => (string)$id, 'login' => (string)(is_array($u) ? ($u['login'] ?? $id) : $id)];
-        $FB_ADMIN = function_exists('isSuperAdmin') && isSuperAdmin();
-        if (!$FB_ADMIN) {
-            $list = array_filter(array_map('trim', explode(',', fb_env('AI_FEEDBACK_ADMINS'))), static fn($x) => $x !== '');
-            $FB_ADMIN = in_array($FB_USER['id'], $list, true) || in_array($FB_USER['login'], $list, true);
-        }
-    } elseif ($anon) {
-        $FB_ADMIN = true; // проверка на localhost
-    } else {
-        fb_fail(500, 'Не найден auth.php системы (AI_FEEDBACK_AUTH_FILE).');
+    $fbU = function_exists('getCurrentUser') ? getCurrentUser() : null;
+    $fbId = is_array($fbU) ? ($fbU['id'] ?? $fbU['login'] ?? null) : null;
+    if ($fbId === null || $fbId === '') {
+        fb_fail(500, 'auth.php не сообщил, кто вошёл (getCurrentUser).');
     }
-    if (session_status() === PHP_SESSION_ACTIVE) {
-        session_write_close();
+    $FB_USER = ['id' => (string)$fbId, 'login' => (string)(is_array($fbU) ? ($fbU['login'] ?? $fbId) : $fbId)];
+    $FB_ADMIN = function_exists('isSuperAdmin') && (bool)isSuperAdmin();   // null, 0, '' — тоже «не суперадминистратор»
+    if (!$FB_ADMIN) {
+        $fbList = array_filter(array_map('trim', explode(',', fb_env('AI_FEEDBACK_ADMINS'))), static fn($x) => $x !== '');
+        $FB_ADMIN = in_array($FB_USER['id'], $fbList, true) || in_array($FB_USER['login'], $fbList, true);
+        unset($fbList);
     }
-})();
+    unset($fbU, $fbId);
+} elseif ($FB_ANON) {
+    $FB_ADMIN = true; // проверка на localhost
+} else {
+    fb_fail(500, 'Не найден auth.php системы (AI_FEEDBACK_AUTH_FILE).');
+}
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
 
 // ---------------------------------------------------------------- где лежат сообщения
 function fb_root(): string
@@ -452,14 +464,17 @@ if ($method === 'POST') {
 
 // ---- страница разработчика
 // Открывается и без «?admin»: файл можно положить как /feedback/index.php и заходить по адресу /feedback/.
-if ($method === 'GET' && (isset($_GET['admin']) || $action === '')) {
+if ($FB_PAGE) {
     if (!$FB_ADMIN) {
-        http_response_code(403);
-        header('Content-Type: text/html; charset=utf-8');
-        echo '<!doctype html><meta charset="utf-8"><title>Обратная связь</title><p style="font:16px sans-serif;margin:40px">Эта страница — для разработчика (суперадминистратора).</p>';
+        header('Location: /dashboard?error=access_denied');
         exit;
     }
-    fb_admin_page();
+    try {
+        fb_admin_page();
+    } catch (Throwable $e) {
+        error_log('feedback page: ' . $e->getMessage());
+        echo '<p style="font:15px system-ui,sans-serif;color:#e8e8f0;background:#12121a;padding:40px">Страница не открылась: ' . htmlspecialchars($e->getMessage()) . '</p>';
+    }
     exit;
 }
 
@@ -778,7 +793,7 @@ fb_fail(400, 'Неизвестное действие.');
 function fb_admin_page(): void
 {
     header('Content-Type: text/html; charset=utf-8');
-    header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'");
+    header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; font-src 'self' data:");
     $self = htmlspecialchars(strtok((string)($_SERVER['REQUEST_URI'] ?? ''), '?') ?: 'feedback.php', ENT_QUOTES);
     ?>
 <!doctype html>
@@ -787,56 +802,72 @@ function fb_admin_page(): void
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Обратная связь — программы AI</title>
+<link rel="shortcut icon" href="/img/favicon.png" type="image/x-icon">
 <style>
-:root{--bg:#1b1d30;--card:#262a44;--line:rgba(255,255,255,.1);--text:#e6e8f6;--faint:#9aa0bf;--accent:#8b7bff;--bug:#ff7b8a;--idea:#ffd166;--ok:#4be3a0}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:linear-gradient(135deg,#1d2034,#3a2c4e) fixed;color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
-h1{font-size:22px;margin:0 0 4px}
-.sub{color:var(--faint);font-size:13px;margin-bottom:18px}
+/* Оформление — как у страниц управления Dewiar (cloud.php): стекло на тёмном градиенте. Шрифты Manrope и Unbounded
+   берутся, если они есть в системе или уже загружены сайтом; из интернета страница ничего не тянет. */
+:root{--ink:#F4F4F6;--mut:rgba(255,255,255,.58);--glass:rgba(255,255,255,.06);--brand:linear-gradient(135deg,#667eea 0%,#764ba2 100%);--bug:#ff8fa6;--idea:#FFC266;--ok:#4BE3A1}
+html{background:#0a0a0f}*{box-sizing:border-box}
+body{margin:0;font:14.5px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);min-height:100vh;
+  background:radial-gradient(circle at 20% 80%,rgba(120,119,198,.3) 0%,transparent 50%),radial-gradient(circle at 80% 20%,rgba(255,119,198,.3) 0%,transparent 50%),radial-gradient(circle at 40% 40%,rgba(120,219,255,.2) 0%,transparent 50%),linear-gradient(135deg,#0a0a0f 0%,#1a1a2e 50%,#16213e 100%);background-attachment:fixed}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 18px 60px}
+.top{display:flex;align-items:center;gap:10px;margin:0 0 18px}.top .sp{flex:1}
+.logo{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}.logo img{width:44px;height:44px;border-radius:12px}
+.logo b{display:block;font:600 21px Unbounded,Manrope,system-ui,sans-serif}.logo em{font-style:normal;color:var(--mut);font-size:13px}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--glass);color:var(--ink);text-decoration:none;transition:background .15s}.ib:hover{background:rgba(255,255,255,.14)}.ib svg{width:18px;height:18px}
+.sub{color:var(--mut);font-size:12.5px;margin:-8px 0 16px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-button,select,.btn{font:inherit;color:var(--text);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
-button:hover,.btn:hover{background:rgba(255,255,255,.13)}
-button.primary{background:linear-gradient(135deg,#7f8cff,#a56bf0);border-color:transparent;color:#fff;font-weight:600}
-button:disabled{opacity:.5;cursor:default}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{border:0;border-radius:12px;padding:9px 16px;background:rgba(255,255,255,.1);cursor:pointer;white-space:nowrap}
+button:hover{background:rgba(255,255,255,.17)}
+select option{background:#1a1a2e;color:var(--ink)}
+button.primary{background:var(--brand);color:#fff;font-weight:700;box-shadow:0 6px 22px -8px rgba(118,75,162,.85)}
+button:disabled{opacity:.45;cursor:default;box-shadow:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{padding:5px 12px;border-radius:16px;font-size:13.5px}
-.chips button[aria-pressed="true"]{background:var(--accent);border-color:transparent;color:#fff}
-.chips b{font-weight:600;opacity:.85;margin-left:4px}
+.chips button{padding:6px 13px;border-radius:999px;font-size:13.5px;background:var(--glass)}
+.chips button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.chips b{font-weight:600;opacity:.85;margin-left:5px}
 .spacer{flex:1}
-.note{padding:10px 14px;border-radius:10px;background:rgba(139,123,255,.16);border:1px solid rgba(139,123,255,.35);margin:10px 0;white-space:pre-wrap}
-.note.err{background:rgba(255,90,90,.15);border-color:rgba(255,90,90,.4)}
-.list{display:grid;gap:12px;margin-top:14px}
-.item{display:grid;grid-template-columns:190px 1fr;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.item.new{border-color:rgba(139,123,255,.7)}
-.shot{width:190px;height:120px;border-radius:10px;background:#15172a center/cover no-repeat;border:1px solid var(--line);cursor:zoom-in;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:12.5px}
+.note{background:rgba(75,227,161,.12);border-radius:14px;padding:11px 16px;margin:14px 0;white-space:pre-wrap}
+.note.err{background:rgba(255,107,138,.14)}
+.list{display:grid;gap:14px;margin-top:16px}
+.item{display:grid;grid-template-columns:190px 1fr;gap:16px;background:var(--glass);border-radius:20px;padding:18px 20px}
+.item.new{background:rgba(255,255,255,.1)}
+.shot{width:190px;height:120px;border-radius:14px;background:rgba(0,0,0,.35) center/cover no-repeat;cursor:zoom-in;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12.5px}
 .shot.none{cursor:default}
-.head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--faint)}
-.tag{padding:2px 9px;border-radius:10px;font-size:12.5px;font-weight:600;color:#1b1d30}
+.head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+.tag{padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:700;color:#14141f}
 .tag.bug{background:var(--bug)}.tag.idea{background:var(--idea)}
-.tag.st{background:rgba(255,255,255,.14);color:var(--text);font-weight:500}
-.tag.st.new{background:var(--accent);color:#fff}
-.tag.st.answered{background:var(--ok);color:#12301f}
-.text{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-details{font-size:12.5px;color:var(--faint)}
-details pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;font:12px/1.4 ui-monospace,Consolas,monospace}
-.reply{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:grid;gap:8px}
+.tag.st{background:rgba(255,255,255,.1);color:var(--ink);font-weight:500}
+.tag.st.new{background:var(--brand);color:#fff}
+.tag.st.answered{background:rgba(75,227,161,.22);color:#9FF5CF}
+.text{margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+details{font-size:12.5px;color:var(--mut)}details summary{cursor:pointer}
+details pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;font:12px/1.45 ui-monospace,Consolas,monospace;background:rgba(0,0,0,.28);border-radius:12px;padding:10px 12px}
+.reply{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.06);display:grid;gap:8px}
 .reply .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.reply textarea{width:100%;min-height:58px;resize:vertical;font:inherit;color:var(--text);background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.reply input{font:inherit;color:var(--text);background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:10px;padding:7px 10px;width:170px}
-.reply .was{font-size:13px;color:var(--faint)}
-.link{background:none;border:0;padding:0;color:var(--faint);text-decoration:underline dotted;font-size:12.5px}
-.empty{padding:50px 0;text-align:center;color:var(--faint)}
-.view{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
-.view img{max-width:96vw;max-height:96vh;border-radius:8px}
+.reply textarea,.reply input{border:0;outline:0;background:rgba(0,0,0,.28);border-radius:12px;padding:9px 12px}
+.reply textarea:focus,.reply input:focus{background:rgba(0,0,0,.4)}
+.reply textarea{width:100%;min-height:58px;resize:vertical}
+.reply input{width:210px}
+::placeholder{color:rgba(255,255,255,.35)}
+.reply .was{font-size:12.5px;color:var(--mut)}
+.link{background:none;padding:0;color:var(--mut);text-decoration:underline dotted;font-size:12.5px}.link:hover{background:none;color:var(--ink)}
+.empty{padding:60px 0;text-align:center;color:var(--mut)}
+.view{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
+.view img{max-width:96vw;max-height:96vh;border-radius:12px}
 .view.on{display:flex}
 @media (max-width:720px){.item{grid-template-columns:1fr}.shot{width:100%;height:180px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Обратная связь</h1>
-  <div class="sub" id="sub">Ошибки и идеи от пользователей программ AI</div>
+  <div class="top">
+    <a class="logo" href="/dashboard"><img src="/img/favicon.png" alt="" onerror="this.remove()"><span><b>Обратная связь</b><em>ошибки и идеи от пользователей программ AI</em></span></a>
+    <span class="sp"></span>
+    <a class="ib" href="/dashboard" title="На главную" aria-label="На главную"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.500 12 4l9 7.500M6 10v10h12V10"/></svg></a>
+  </div>
+  <div class="sub" id="sub"></div>
   <div class="bar">
     <button class="primary" id="exNew" title="Архив с новыми сообщениями и снимками — его можно отправить разработчику">Выгрузить новые</button>
     <button id="exOpen" title="Все сообщения, на которые ещё нет ответа, включая уже выгруженные">Выгрузить всё без ответа</button>
@@ -923,7 +954,7 @@ details pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;font:12px
       const j = await (await fetch(API + '?action=list', { credentials: 'same-origin', cache: 'no-store' })).json();
       if (!j.ok) throw new Error(j.error || 'ошибка');
       items = j.items; statuses = j.statuses;
-      $('sub').textContent = `Ошибки и идеи от пользователей программ AI · всего ${items.length} · хранятся в ${j.storage} · Telegram ${j.telegram ? 'подключён' : 'не подключён'}`;
+      $('sub').textContent = `Всего сообщений: ${items.length} · хранятся в ${j.storage} · Telegram ${j.telegram ? 'подключён' : 'не подключён'}`;
       render();
     } catch (e) { note('Не удалось загрузить сообщения: ' + e.message, true); }
   }
