@@ -20,7 +20,7 @@
     homeUrl: '../',
     labels: 'studio/ru-labels.json',
     autosaveSeconds: 60,       // автосохранение на сервер чертежа, который там уже лежит (0 — выключить)
-    maxSteps: 30,              // шагов подряд в «Сделай» по умолчанию (в панели: шестерёнка → 10…без ограничений)
+    maxSteps: 50,              // шагов подряд в «Сделай» по умолчанию (в панели: шестерёнка → 10…без ограничений)
     screenshotMax: 1280,       // длинная сторона снимка экрана для модели, px
     openOnStart: false,
     filesOnStart: true,
@@ -404,7 +404,7 @@
     root.addEventListener(type, (e) => e.stopPropagation());
   }
 
-  let mode = store.get('mode', 'advice');
+  let mode = store.get('mode2', CFG.defaultMode === 'advice' ? 'advice' : 'act');
   let attachScreen = store.get('eye', true);
   let busy = false;
   let stopRequested = false;
@@ -429,7 +429,7 @@
     const next = m === 'act' ? 'act' : 'advice';
     if (next !== mode && convo.length) convo.push({ role: 'user', content: MODE_NOTE[next] });
     mode = next;
-    store.set('mode', mode);
+    store.set('mode2', mode);
     root.querySelectorAll('.st-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
     $('hint').textContent = HINTS[mode];
     const bm = root.querySelector('[data-ref="barMode"]');
@@ -767,10 +767,11 @@
       } else if (m.role === 'assistant') {
         const text = plainText(m.content);
         const names = [...new Set((m.tool_calls || []).map((c) => c.function && c.function.name).filter(Boolean))];
-        const line = text ? clip(text, 1200) : (names.length ? '[Выполнено: ' + names.join(', ') + ']' : '');
+        const acts = (m.tool_calls || []).map(callBrief).filter(Boolean);
+        const line = [text ? clip(text, 1200) : '', acts.length ? '[Сделано: ' + clip(acts.join('; '), 700) + ']' : (!text && names.length ? '[Смотрел: ' + names.join(', ') + ']' : '')].filter(Boolean).join('\n');
         if (!line) continue;
         const last = older[older.length - 1];
-        if (last && last.role === 'assistant') last.content = clip(last.content + '\n' + line, 2400);
+        if (last && last.role === 'assistant') last.content = squeeze(last.content + '\n' + line, 5000);
         else older.push({ role: 'assistant', content: line });
       }
     }
@@ -902,7 +903,9 @@
     stopRequested = false;
     allowAllThisTurn = false;
     autoAllowNoted = false;
-    seen = new Map();
+    const resume = mode === 'act' && convo.length > turnStart && turnEnd !== '' && turnEnd !== 'done' && text.length < 90 && CONTINUE_RE.test(text);
+    const unfinished = !resume && convo.length > 0 && turnEnd !== '' && turnEnd !== 'done';
+    if (!resume) seen = new Map();
     msg('user', esc(text));
     try {
       let state = null;
@@ -911,10 +914,10 @@
         state = await snapshot().catch((e) => ({ error: e.message }));
         if (attachScreen) image = await screenshot();
       }
-      turnStart = convo.length;
+      if (!resume) turnStart = convo.length;
       convo.push({
         role: 'user',
-        content: MODE_TAG[mode] + '\n' + text + '\n\n[Состояние редактора — автоматически]\n' + clip(JSON.stringify(state ?? { note: 'Редактор ещё загружается' }), 4000),
+        content: MODE_TAG[mode] + '\n' + text + (resume ? RESUME_NOTE : unfinished ? UNFINISHED_NOTE : '') + '\n\n[Состояние редактора — автоматически]\n' + clip(JSON.stringify(state ?? { note: 'Редактор ещё загружается' }), 4000),
         ...(image ? { images: [image] } : {}),
       });
       await runSteps();
@@ -944,12 +947,32 @@
   }
   // Повторы считаются за всю просьбу, в том числе после «Продолжить».
   let seen = new Map();
+  // Чем закончилась последняя просьба: '' — её не было, 'done' — модель закончила сама, 'limit' — кончились шаги,
+  // 'stopped' — остановил человек, 'open' — оборвалась ошибкой. После всего, кроме 'done', «продолжи» — это
+  // та же просьба: модель должна видеть свои прошлые шаги, иначе она начинает заново поверх сделанного.
+  let turnEnd = '';
+  const CONTINUE_RE = /^\s*(ну[ ,]+)?(да[ ,]+)?(продолж|дальше|далее|ещ[её]\b|доделай|доделывай|закончи|заверши|давай|continue|go on|keep going)/i;
+  const RESUME_NOTE = '\n\n[Это продолжение той же просьбы: её начало и твои шаги — выше. Всё сделанное уже в документе (состояние ниже). '
+    + 'Не начинай заново и не повторяй сделанное: сверь состояние с просьбой и выполни только то, что осталось.]';
+  const UNFINISHED_NOTE = '\n\n[Прошлая просьба была прервана на полпути. Всё, что ты успел сделать, осталось в документе — оно в состоянии ниже. '
+    + 'Если новая просьба с ней связана, продолжай с того, что есть; уже сделанное заново не создавай.]';
+  const callBrief = (c) => {
+    const f = (c && c.function) || {};
+    if (!f.name || READ_TOOLS.has(f.name)) return '';
+    let a = f.arguments;
+    if (typeof a === 'string') { try { a = JSON.parse(a || '{}'); } catch { a = {}; } }
+    const args = clip(JSON.stringify(a || {}), 170);
+    return f.name === 'run_command' ? args : f.name + ' ' + args;
+  };
+  const squeeze = (t, max) => (t.length > max ? t.slice(0, Math.round(max * 0.25)) + '\n…[часть шагов опущена]…\n' + t.slice(-Math.round(max * 0.7)) : t);
   async function runSteps() {
     const limit = agentSteps();
+    turnEnd = 'open';
     for (let step = 0; ; step++) {
-      if (stopRequested) { msg('bot', 'Остановлено.'); break; }
+      if (stopRequested) { turnEnd = 'stopped'; msg('bot', 'Остановлено.'); break; }
       if (step >= limit) {
-        const d = msg('note', `Сделал ${limit} шагов подряд и остановился (так задано: «Настройки» внизу панели). `);
+        turnEnd = 'limit';
+        const d = msg('note', `Сделал ${limit} шагов подряд и остановился (так задано: «Настройки» внизу панели). Нажмите кнопку или напишите «продолжи» — продолжу с этого места. `);
         const b = document.createElement('button');
         b.className = 'st-mini';
         b.textContent = 'Продолжить';
@@ -976,7 +999,7 @@
         }
         convo.push({ role: 'assistant', content: m.content || '', ...(calls.length ? { tool_calls: calls } : {}) });
         if (content) msg('bot', format(content));
-        if (!calls.length) break;
+        if (!calls.length) { turnEnd = 'done'; break; }
         let pendingImage = null;
         let acted = false;
         for (const c of calls) {
