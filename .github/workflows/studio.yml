@@ -66,6 +66,9 @@ jobs:
       - name: Проверить JavaScript панели
         run: for f in studio/web/*.js; do node --check "$f"; done
 
+      - name: Номер сборки в описании
+        run: sed -i "0,/^## Сборка [0-9]* —/s//## Сборка ${AI_AUTOCAD_BUILD} —/" studio/CHANGES.ru.md
+
       - name: Собрать сайт
         run: |
           export AI_AUTOCAD_FONTS_DIR="$RUNNER_TEMP/fonts"
