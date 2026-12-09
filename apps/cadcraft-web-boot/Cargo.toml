@@ -16,7 +16,7 @@ path = "src/main.rs"
 
 [dependencies]
 # Inflates the parts in browsers without `DecompressionStream`.
-flate2 = { workspace = true }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"

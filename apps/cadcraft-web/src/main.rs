@@ -8,16 +8,14 @@
 //! same-origin parent page sends the drawing to open and stores what CADCraft saves instead
 //! (`host.rs`); a page can also host CADCraft in its own document (no iframe) with
 //! `data-host="page"` on the canvas, talking over DOM `CustomEvent`s on it (`host.rs`).
-//!
-//! AI Чертежи: `window.aiautocad` (`bridge.rs`) lets the assistant panel next to the editor drive
-//! it; saved drawings go to the page («Мои чертежи» on the server); the first start is in Russian,
-//! with metric drawings, DWG saves and the Brand theme; the house goes back to the site.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 #[cfg(target_arch = "wasm32")]
-mod bridge;
+mod api;
 #[cfg(target_arch = "wasm32")]
 pub mod download;
+#[cfg(target_arch = "wasm32")]
+mod file_providers;
 #[cfg(target_arch = "wasm32")]
 mod host;
 
@@ -44,30 +42,29 @@ mod web {
         /// Runs one frame: takes in files dropped on or picked for the page, drains the background
         /// uploads, follows the browser's reduced-motion setting, runs the app, writes the browser
         /// document title when it changed (so the tab and an embedding page name the open
-        /// drawing), and reports unsaved changes to that page.
+        /// drawing), and reports unsaved changes and failed opens to that page.
         fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
             // Background reads are consume-based and run on hidden ticks too. Dropped files are
             // input and are read from `ui` only.
-            self.1.drain(&mut self.0);
+            let bridge = self.2.as_ref();
+            self.1.drain(&mut self.0, |app| report_open_error(app, bridge));
             self.0.system_animations = self.3.as_ref().map(|reduced| !reduced.matches());
             self.0.logic(ctx);
+            report_open_error(&mut self.0, self.2.as_ref());
+            crate::file_providers::publish(&self.0.file_providers);
             let drawing = self.0.session.state().ok();
-            // An untitled drawing is named in the interface language (Чертёж1).
-            let language = self.0.language();
-            let name =
-                drawing.map(|d| cadcraft_ui_egui::i18n::with_language(language, || cadcraft_ui_egui::i18n::drawing_title(&d.title).into_owned()));
-            crate::push_title(&mut self.4, name.as_deref(), drawing.is_some_and(|d| d.is_dirty()), set_page_title);
+            crate::push_title(&mut self.4, drawing.map(|d| d.title.as_str()), drawing.is_some_and(|d| d.is_dirty()), set_page_title);
             // The crate suppresses duplicates, so reporting after every logic callback
             // (including a hidden tab's) is idempotent and keeps the parent's guard current.
             if let Some(bridge) = &self.2 {
                 bridge.report_dirty(&self.0);
             }
-            crate::bridge::dirty(self.0.session.docs.iter().any(|d| d.is_dirty()));
+            self.0.close_path(ctx);
         }
-        /// Forward raw input to the web `CadApp` and capture Tab at the command line.
+        /// Forward raw input to the web `CadApp` and hand the frame's root values to the UI runtime.
         fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
             self.0.raw_input_hook(ctx, raw);
-            cadcraft_ui_egui::cmdline::capture_tab(ctx, raw);
+            self.0.before_input(ctx);
         }
         /// Preferences and validated panel placement survive reloads; egui memory is not kept.
         fn save(&mut self, storage: &mut dyn eframe::Storage) {
@@ -90,6 +87,19 @@ mod web {
                 self.1.take_dropped(ui.ctx());
             }
             self.0.ui(ui);
+            report_open_error(&mut self.0, self.2.as_ref());
+            crate::file_providers::publish(&self.0.file_providers);
+        }
+    }
+
+    /// A drawing that could not be opened: the host page hears why, instead of having to read the
+    /// console or guess from a Start tab that never went away (#1603). Called after each file the
+    /// inbox opens and after the app's logic and UI, so a failure is posted in the step it happens
+    /// in -- not a frame later, and not after a later drawing opened. Without a host the error is
+    /// only dropped: the command line and status bar show it already.
+    fn report_open_error(app: &mut CadApp, bridge: Option<&crate::host::Bridge>) {
+        if let (Some(error), Some(bridge)) = (app.take_open_error(), bridge) {
+            bridge.post_failed(&error);
         }
     }
 
@@ -118,15 +128,7 @@ mod web {
     /// no file system either, so a dropped file is opened from its contents and APPLOAD says to
     /// drop a `.lsp` file rather than asking for a name it cannot read.
     fn services() -> Services {
-        Services {
-            pick_save: Some(Box::new(|name: &str| Some(name.to_string()))),
-            no_file_system: true,
-            // AI Чертежи: the house at the right of the tool bar goes back to the site; the AI
-            // button and the drawing area's «ИИ у выделения…» open the page's AI menu.
-            go_home: Some(Box::new(crate::bridge::go_home)),
-            ai_assist: Some(Box::new(crate::bridge::ai_menu)),
-            ..Services::default()
-        }
+        Services { pick_save: Some(Box::new(|name: &str| Some(name.to_string()))), no_file_system: true, ..Services::default() }
     }
 
     pub fn start() {
@@ -136,15 +138,30 @@ mod web {
             write: |d, name| cadcraft_io::write(d, name).map_err(|e| e.to_string()),
             plot: Some(|d, space, opts| cadcraft_io::plotter::plot(d, space, opts).map_err(|e| e.to_string())),
         });
+        // The same writers, with what an image draws short of the drawing (dashed lines past the
+        // dash limit), so EXPORT, SAVEAS and PLOT can say so.
+        cadcraft_engine::cmd::file::set_noted_io(cadcraft_engine::cmd::file::NotedIo {
+            write: |d, name| cadcraft_io::write_framed_noted(d, name, None).map_err(|e| e.to_string()),
+            plot: |d, space, opts| cadcraft_io::plotter::plot_noted(d, space, opts).map_err(|e| e.to_string()),
+        });
         cadcraft_engine::cmd::file::set_image_decoder(|b| cadcraft_io::raster::decode(b).map_err(|e| e.to_string()));
         cadcraft_engine::cmd::file::set_write_as(|d, name, o| {
             cadcraft_io::write_with(d, name, &cadcraft_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
         });
+        cadcraft_engine::cmd::exchange::set_pdf_import(|bytes, options| cadcraft_io::pdf_read::read_json(bytes, options).map_err(|e| e.to_string()));
         // AutoLISP's entget, entmake and entmod see entities as DXF groups.
         cadcraft_engine::cmd::file::set_entity_codec(cadcraft_engine::cmd::file::EntityCodec {
             groups: cadcraft_io::entity_groups,
             entity: cadcraft_io::entity_from_groups,
         });
+        // ... and one record after an entity's own (an INSERT's ATTRIBs and SEQEND) for `entnext`.
+        cadcraft_engine::cmd::file::set_entity_sub_record(cadcraft_io::entity_sub_record);
+        // ... and non-graphic objects (tables, dictionaries, layouts) as DXF records.
+        cadcraft_engine::cmd::file::set_object_records(cadcraft_io::object_records);
+        // What a DXF before 2007 leaves out for its proxies' string streams (#3229).
+        cadcraft_engine::cmd::file::set_proxies_lost(cadcraft_io::proxies_lost);
+        cadcraft_engine::cmd::file::set_dwg_compat_lost(cadcraft_io::dwg_compat_lost);
+        cadcraft_engine::cmd::file::set_dwg_notes(cadcraft_io::dwg_notes);
         let Some(canvas) = app_canvas() else {
             log::error!("missing <canvas id=\"{CANVAS_ID}\">");
             return;
@@ -161,8 +178,7 @@ mod web {
                 bridge.install();
                 cadcraft_engine::cmd::file::set_deliver(crate::host::deliver);
             }
-            // AI Чертежи: saved drawings go to the page while it takes them; the rest downloads.
-            None => cadcraft_engine::cmd::file::set_deliver(crate::bridge::deliver),
+            None => cadcraft_engine::cmd::file::set_deliver(crate::download::download),
         }
         let app_bridge = bridge.clone();
         wasm_bindgen_futures::spawn_local(async move {
@@ -178,33 +194,25 @@ mod web {
                     canvas,
                     options,
                     Box::new(move |cc| {
+                        cadcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
                         // Embedded, the host sends the drawing: start on the Start tab, not Drawing1.
-                        // AI Чертежи: new drawings are metric (millimetres, ЕСКД sheets), and the
-                        // first one is open at once.
-                        let mut session = Session::empty();
-                        session.settings.measureinit = true;
-                        if app_bridge.is_none() {
-                            session.new_drawing(true);
-                        }
-                        // Drawings the page opens and files picked or dropped arrive here.
-                        let inbox = crate::upload::Inbox::new(&cc.egui_ctx);
-                        let control = crate::bridge::install(cc.egui_ctx.clone(), inbox.clone());
+                        let session = if app_bridge.is_some() { Session::empty() } else { Session::new() };
+                        let control = crate::api::install(cc.egui_ctx.clone());
                         let mut app = CadApp::new(session, services()).with_control(control);
+                        // The provider capability is independent of the parent and same-document host modes.
+                        // Avoid two hosts competing for the same Save command.
+                        if app_bridge.is_none() {
+                            if let Err(error) = crate::file_providers::install(app.file_providers.clone(), cc.egui_ctx.clone()) {
+                                log::error!("file provider capability could not be installed: {error:?}");
+                            }
+                        }
                         app.system_languages =
                             web_sys::window().map(|w| w.navigator().languages().iter().filter_map(|v| v.as_string()).collect()).unwrap_or_default();
                         if let Some(profile) = cc.storage.and_then(|s| s.get_string(cadcraft_ui_egui::options::PROFILE_KEY)) {
                             app.load_profile(&profile);
                         }
-                        match cc.storage.and_then(|s| s.get_string(cadcraft_ui_egui::PREFS_KEY)) {
-                            Some(prefs) => app.load_prefs(&prefs),
-                            // AI Чертежи's first start: Russian interface, the Brand theme (the
-                            // other themes stay in View › Interface Theme and the panel's theme
-                            // menu) and DWG saves (this build has the DWG bridge).
-                            None => {
-                                let _ = app.run("ui.language", serde_json::json!({"lang": "ru"}));
-                                app.ui.theme = cadcraft_ui_egui::theme::ThemePref::Brand;
-                                app.ui.save_format = cadcraft_ui_egui::SaveFormat::Dwg;
-                            }
+                        if let Some(prefs) = cc.storage.and_then(|s| s.get_string(cadcraft_ui_egui::PREFS_KEY)) {
+                            app.load_prefs(&prefs);
                         }
                         if let Some(layout) = cc.storage.and_then(|s| s.get_string(crate::panel_layout::KEY))
                             && let Err(error) = crate::panel_layout::restore(&mut app.ui, &layout)
@@ -224,6 +232,7 @@ mod web {
                         }
                         // No paths on the web: OPEN asks the browser's file picker, which reads the
                         // chosen file in the background (`upload.rs`), so the picker returns none.
+                        let inbox = crate::upload::Inbox::new(&cc.egui_ctx);
                         let picker = inbox.clone();
                         app.services.pick_open = Some(Box::new(move || {
                             picker.pick();
@@ -245,9 +254,7 @@ mod web {
                 match result {
                     Ok(()) => el.remove(),
                     Err(e) => {
-                        el.set_inner_html(&format!(
-                            "<p>AI Чертежи не запустился: {e:?}</p><p>Нужен браузер с WebGPU или WebGL2: свежий Chrome, Edge, Firefox или Safari. Обновите страницу.</p>"
-                        ))
+                        el.set_inner_html(&format!("<p>CADCraft failed to start: {e:?}</p><p>A browser with WebGPU or WebGL2 is required.</p>"))
                     }
                 }
             }
@@ -267,8 +274,8 @@ fn wants_cpu(query: &str) -> bool {
 #[cfg(any(target_arch = "wasm32", test))]
 fn document_title(name: Option<&str>, dirty: bool) -> String {
     match name.filter(|n| !n.trim().is_empty()) {
-        Some(name) => format!("{name}{} — AI Чертежи", if dirty { " •" } else { "" }),
-        None => "AI Чертежи".to_string(),
+        Some(name) => format!("{name}{} — CADCraft", if dirty { " •" } else { "" }),
+        None => "CADCraft".to_string(),
     }
 }
 
@@ -302,55 +309,6 @@ fn push_title(sent: &mut Option<String>, name: Option<&str>, dirty: bool, write:
 #[cfg(target_arch = "wasm32")]
 mod upload;
 
-/// Read a drawing and throw the result away: what the DWG check runs in a separate copy of the
-/// app inside a Web Worker (studio/dwgcheck.js) before the app itself opens a DWG. A file the
-/// reader rejects with an error is fine here (the app reports it when it opens the file); what
-/// the check is for is a crash inside the third-party DWG reader, which in the browser can't be
-/// caught and would stop the whole editor, but stops only the worker. Always `true` when it
-/// returns.
-#[cfg(target_arch = "wasm32")]
-#[wasm_bindgen::prelude::wasm_bindgen(js_name = checkDrawing)]
-pub fn check_drawing(name: &str, bytes: &[u8]) -> bool {
-    let _ = cadcraft_io::read(bytes, name);
-    true
-}
-
-/// A file name the page passed: trimmed, at most 255 characters, without folders, `fallback` when
-/// empty.
-#[cfg(any(target_arch = "wasm32", test))]
-fn clean_name(name: &str, fallback: &str) -> String {
-    let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
-    let name: String = base.trim().chars().filter(|c| !c.is_control()).take(255).collect();
-    if name.is_empty() || name == "." || name == ".." { fallback.to_string() } else { name }
-}
-
-/// Whether `name` ends in one of `exts` (lower case, without the dot).
-#[cfg(any(target_arch = "wasm32", test))]
-fn is_drawing_name(name: &str, exts: &[&str]) -> bool {
-    name.rsplit_once('.').is_some_and(|(_, ext)| exts.iter().any(|e| ext.eq_ignore_ascii_case(e)))
-}
-
-/// The other names a metric-compatible font answers for (a style naming `arial.ttf` draws with
-/// Liberation Sans): its file stem in lower case, without `.ttf`.
-#[cfg(any(target_arch = "wasm32", test))]
-fn font_aliases(stem: &str) -> &'static [&'static str] {
-    match stem {
-        "liberationsans-regular" => &["arial", "helvetica"],
-        "liberationsans-bold" => &["arialbd"],
-        "liberationsans-italic" => &["ariali"],
-        "liberationsans-bolditalic" => &["arialbi"],
-        "liberationserif-regular" => &["times", "timesnewroman"],
-        "liberationserif-bold" => &["timesbd"],
-        "liberationserif-italic" => &["timesi"],
-        "liberationserif-bolditalic" => &["timesbi"],
-        "liberationmono-regular" => &["cour", "couriernew"],
-        "liberationmono-bold" => &["courbd"],
-        "carlito-regular" => &["calibri"],
-        "caladea-regular" => &["cambria"],
-        _ => &[],
-    }
-}
-
 #[cfg(target_arch = "wasm32")]
 fn main() {
     web::start();
@@ -363,24 +321,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{clean_name, document_title, font_aliases, is_drawing_name, push_title, title_to_send, wants_cpu};
-
-    /// Guards the page's file names: folders are dropped, blank names get the fallback, and only
-    /// drawings (not plots or exports) count as drawings.
-    #[test]
-    fn page_file_names_are_cleaned_and_drawings_told_apart() {
-        assert_eq!(clean_name("  План этажа.dwg ", "x.dwg"), "План этажа.dwg");
-        assert_eq!(clean_name("../../etc/passwd", "x.dwg"), "passwd");
-        assert_eq!(clean_name("a\\b\\c.dxf", "x.dwg"), "c.dxf");
-        assert_eq!(clean_name("   ", "x.dwg"), "x.dwg");
-        assert_eq!(clean_name("..", "x.dwg"), "x.dwg");
-        assert!(is_drawing_name("Деталь.DWG", &["dwg", "dxf"]));
-        assert!(is_drawing_name("a.dxf", &["dwg", "dxf"]));
-        assert!(!is_drawing_name("plot.pdf", &["dwg", "dxf"]));
-        assert!(!is_drawing_name("dwg", &["dwg", "dxf"]));
-        assert_eq!(font_aliases("liberationsans-regular"), ["arial", "helvetica"]);
-        assert!(font_aliases("unknown").is_empty());
-    }
+    use super::{document_title, push_title, title_to_send, wants_cpu};
 
     /// Guards the `?cpu` URL flag: only a whole `cpu` query parameter (bare or with a value)
     /// selects the CPU canvas, so `?sample` and `?gpucpu` stay on the GPU path.
@@ -399,12 +340,12 @@ mod tests {
     /// bullet; a blank or missing name leaves the app name alone and never shows a bullet.
     #[test]
     fn viewport_title_names_the_document_and_marks_unsaved_changes() {
-        assert_eq!(document_title(Some("drawing.dwg"), false), "drawing.dwg — AI Чертежи");
-        assert_eq!(document_title(Some("drawing.dwg"), true), "drawing.dwg • — AI Чертежи");
-        assert_eq!(document_title(Some("Drawing1"), false), "Drawing1 — AI Чертежи");
-        assert_eq!(document_title(None, false), "AI Чертежи");
-        assert_eq!(document_title(None, true), "AI Чертежи");
-        assert_eq!(document_title(Some("   "), true), "AI Чертежи");
+        assert_eq!(document_title(Some("drawing.dwg"), false), "drawing.dwg — CADCraft");
+        assert_eq!(document_title(Some("drawing.dwg"), true), "drawing.dwg • — CADCraft");
+        assert_eq!(document_title(Some("Drawing1"), false), "Drawing1 — CADCraft");
+        assert_eq!(document_title(None, false), "CADCraft");
+        assert_eq!(document_title(None, true), "CADCraft");
+        assert_eq!(document_title(Some("   "), true), "CADCraft");
     }
 
     /// Guards the change signal: a title is sent on open, rename, dirty change and close, but
@@ -412,17 +353,17 @@ mod tests {
     #[test]
     fn viewport_title_follows_open_rename_and_dirty_changes_only() {
         let mut sent = None;
-        assert_eq!(title_to_send(&mut sent, Some("drawing.dwg"), false).as_deref(), Some("drawing.dwg — AI Чертежи"));
+        assert_eq!(title_to_send(&mut sent, Some("drawing.dwg"), false).as_deref(), Some("drawing.dwg — CADCraft"));
         // The page already has it: send nothing.
         assert_eq!(title_to_send(&mut sent, Some("drawing.dwg"), false), None);
         // Unsaved changes add the bullet.
-        assert_eq!(title_to_send(&mut sent, Some("drawing.dwg"), true).as_deref(), Some("drawing.dwg • — AI Чертежи"));
+        assert_eq!(title_to_send(&mut sent, Some("drawing.dwg"), true).as_deref(), Some("drawing.dwg • — CADCraft"));
         // A rename shows the new name.
-        assert_eq!(title_to_send(&mut sent, Some("plan.dwg"), true).as_deref(), Some("plan.dwg • — AI Чертежи"));
+        assert_eq!(title_to_send(&mut sent, Some("plan.dwg"), true).as_deref(), Some("plan.dwg • — CADCraft"));
         // Saving clears it again.
-        assert_eq!(title_to_send(&mut sent, Some("plan.dwg"), false).as_deref(), Some("plan.dwg — AI Чертежи"));
+        assert_eq!(title_to_send(&mut sent, Some("plan.dwg"), false).as_deref(), Some("plan.dwg — CADCraft"));
         // Closing the last drawing leaves the app name only.
-        assert_eq!(title_to_send(&mut sent, None, false).as_deref(), Some("AI Чертежи"));
+        assert_eq!(title_to_send(&mut sent, None, false).as_deref(), Some("CADCraft"));
         assert_eq!(title_to_send(&mut sent, None, false), None);
     }
 
@@ -440,6 +381,6 @@ mod tests {
         assert!(push_title(&mut sent, Some("drawing.dwg"), true, |title| written.push(title.to_owned())));
         // Closing the drawing writes the app name.
         assert!(push_title(&mut sent, None, false, |title| written.push(title.to_owned())));
-        assert_eq!(written, ["drawing.dwg — AI Чертежи", "drawing.dwg • — AI Чертежи", "AI Чертежи"]);
+        assert_eq!(written, ["drawing.dwg — CADCraft", "drawing.dwg • — CADCraft", "CADCraft"]);
     }
 }

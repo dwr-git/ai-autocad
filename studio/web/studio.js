@@ -69,7 +69,48 @@
   });
 
   // ------------------------------------------------------------------ мост к редактору
-  const VC = () => window.aiautocad;
+  // Свежий редактор сам даёт странице window.cadcraft (команды, как у настольного канала управления) и режим
+  // «хозяина» (data-host="page" на холсте): файлы открываются и сохраняются событиями cadcraft:* на холсте.
+  // Здесь из них собирается прежний window.aiautocad, которым пользуется остальная панель.
+  const HOME_MARK = 'https://studio.invalid/home';
+  const nativeOpen = window.open.bind(window);
+  window.open = function (url, ...rest) {
+    const u = String(url || '');
+    if (u.startsWith(HOME_MARK)) { location.href = (window.STUDIO_CONFIG && window.STUDIO_CONFIG.homeUrl) || '../'; return null; }
+    if (/^(https?:)?\/\//i.test(u) && !u.startsWith(location.origin)) return null;
+    return nativeOpen(url, ...rest);
+  };
+  const CANVAS = () => document.getElementById('cadcraft_canvas');
+  function bridge() {
+    const g = window.cadcraft, c = CANVAS();
+    if (window.aiautocad || !g || typeof g.request !== 'function' || !c) return window.aiautocad;
+    c.addEventListener('cadcraft:save', (e) => {
+      const d = e.detail || {};
+      const bytes = d.bytes instanceof Uint8Array ? d.bytes.slice() : (d.bytes ? new Uint8Array(d.bytes) : null);
+      if (!bytes) return;
+      const name = String(d.name || 'Чертёж.dxf');
+      // Чертёж (DXF, DWG) — в «Мои файлы»; экспорт (PDF, картинки и другое) — на компьютер.
+      if (!/\.(dxf|dwg|dwt)$/i.test(name)) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([bytes]));
+        a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        return;
+      }
+      window.dispatchEvent(new CustomEvent('aiautocad:save', { detail: { name, saveAs: !!d.saveAs, bytes } }));
+    });
+    c.addEventListener('cadcraft:dirty', (e) => window.dispatchEvent(new CustomEvent('aiautocad:dirty', { detail: { dirty: !!(e.detail && e.detail.dirty) } })));
+    c.addEventListener('cadcraft:failed', (e) => { try { toast((e.detail && e.detail.error) || 'Не удалось открыть файл', true); } catch { /* панель ещё не готова */ } });
+    window.aiautocad = {
+      request: (method, params) => g.request(method, params ?? {}),
+      screenshot: () => (typeof g.screenshot === 'function' ? g.screenshot({}) : g.request('ui.screenshot', { inline: true })),
+      open: async (name, bytes) => { c.dispatchEvent(new CustomEvent('cadcraft:open', { detail: { name, bytes } })); },
+      takesSaves: true,
+    };
+    return window.aiautocad;
+  }
+  const VC = () => window.aiautocad || bridge();
   const PC = {
     ready: () => !!(VC() && typeof VC().request === 'function'),
     async call(method, params) {
@@ -1423,6 +1464,7 @@
     async function add(name, url) {
       const r = await fetch(url, { credentials: 'same-origin' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (typeof VC().addFont !== 'function') return; // шрифты свежий редактор берёт сам (свои и системные)
       const res = await VC().addFont(name, new Uint8Array(await r.arrayBuffer()));
       if (res && res.faces) loaded += res.faces;
     }
@@ -1880,7 +1922,8 @@
   async function setTheme(themeId) {
     applyPanelTheme(themeId);
     store.set('theme', themeId);
-    if (PC.ready()) await PC.exec('ui.theme', { theme: themeId }).catch(() => {});
+    // Фирменная: панель и рамка страницы в цветах Dewiar, сам редактор — тёмный.
+    if (PC.ready()) await PC.exec('ui.theme', { theme: themeId === 'brand' ? 'dark' : themeId }).catch(() => {});
   }
   // Тема, которая сейчас в редакторе, как бы её ни выбрали (Окно › Яркость интерфейса, список в панели).
   async function watchTheme() {
@@ -1892,7 +1935,8 @@
           // Фирменная, светлая, тёмная; «как в системе» панель показывает по теме, которую видно.
           if (typeof id === 'string') {
             const b = id.toLowerCase();
-            applyPanelTheme(b === 'brand' ? 'brand' : b === 'system' ? (ui.theme === 'light' ? 'light' : 'dark') : (b === 'dark' ? 'dark' : 'light'));
+            const t = b === 'system' ? (ui.theme === 'light' ? 'light' : 'dark') : (b === 'dark' ? 'dark' : 'light');
+            applyPanelTheme(t === 'dark' && store.get('theme', 'brand') === 'brand' ? 'brand' : t);
           }
         } catch { /* не важно */ }
       }
@@ -1974,7 +2018,7 @@
     Files.start();
     // Тема, выбранная в этом браузере раньше (редактор каждый раз начинает с фирменной).
     const saved = store.get('theme', 'brand');
-    if (saved !== 'brand') setTheme(saved);
+    setTheme(saved);
     // Шрифты — до того, как пользователь откроет чертёж (открытые потом перерисуются).
     const fonts = Fonts.start();
     await sleep(300);

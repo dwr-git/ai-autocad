@@ -3,7 +3,6 @@
 //! Icons are line drawings on a 24×24 design grid: light strokes for existing geometry, blue for
 //! the geometry a command creates and orange dots for picked points.
 
-use craft_ui::buttons::{ButtonVisuals, IconButton, IconButtonStyle};
 use egui::{Color32, Painter, Pos2, Rect, Stroke, pos2};
 
 use crate::theme::Tokens;
@@ -158,10 +157,6 @@ pub enum Icon {
     ZoomFit,
     TextStyle,
     DimStyle,
-    /// AI Чертежи: back to the site the editor lives on (a house).
-    House,
-    /// AI Чертежи: the AI assistant at the selection (a four-point spark).
-    Spark,
 }
 
 struct Pen<'a> {
@@ -945,15 +940,6 @@ fn paint_navigation_controls(pen: &Pen<'_>, icon: Icon, b: Color32, a: Color32, 
         ChevronUp => pen.poly(&[(6.0, 15.0), (12.0, 9.0), (18.0, 15.0)], false, b),
         ChevronLeft => pen.poly(&[(15.0, 6.0), (9.0, 12.0), (15.0, 18.0)], false, b),
         ChevronRight => pen.poly(&[(9.0, 6.0), (15.0, 12.0), (9.0, 18.0)], false, b),
-        House => {
-            pen.poly(&[(3.0, 12.0), (12.0, 4.0), (21.0, 12.0)], false, b);
-            pen.poly(&[(6.0, 10.0), (6.0, 20.0), (18.0, 20.0), (18.0, 10.0)], false, b);
-            pen.poly(&[(10.0, 20.0), (10.0, 14.0), (14.0, 14.0), (14.0, 20.0)], false, a);
-        }
-        Spark => {
-            pen.poly(&[(12.0, 3.0), (14.0, 10.0), (21.0, 12.0), (14.0, 14.0), (12.0, 21.0), (10.0, 14.0), (3.0, 12.0), (10.0, 10.0)], true, a);
-            pen.fill_c(19.0, 5.0, 1.5, b);
-        }
         Plus => {
             pen.l(12.0, 4.0, 12.0, 20.0);
             pen.l(4.0, 12.0, 20.0, 12.0);
@@ -1159,23 +1145,31 @@ pub fn button(ui: &mut egui::Ui, icon: Icon, size: f32, tooltip: &str, selected:
     button_bare(ui, icon, size, tooltip, selected).on_hover_text(crate::i18n::t(tooltip))
 }
 
-/// [`button`] without its hover text, for callers that show a richer tooltip of their own.
+/// [`button`] without its hover text, for callers that show a richer tooltip of their own. CADCraft paints the
+/// button in its own colours: transparent, the hover tint, the active-tab fill while selected, and an accent ring
+/// inside it while it has keyboard focus.
 pub fn button_bare(ui: &mut egui::Ui, icon: Icon, size: f32, tooltip: &str, selected: bool) -> egui::Response {
+    const RADIUS: egui::CornerRadius = egui::CornerRadius::same(3);
     let t = Tokens::get();
-    let visuals = |fill| ButtonVisuals { fill, stroke: Stroke::NONE, icon: t.icon };
-    let style = IconButtonStyle {
-        normal: visuals(Color32::TRANSPARENT),
-        hovered: visuals(t.control_hover.gamma_multiply(0.6)),
-        pressed: None,
-        selected: visuals(t.tab_active),
-        corner_radius: egui::CornerRadius::same(3),
-        focus_stroke: Stroke::new(1.0, t.accent),
+    let label = crate::i18n::t(tooltip);
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), selected, label));
+    let fill = if selected {
+        t.tab_active
+    } else if resp.hovered() {
+        t.control_hover.gamma_multiply(0.6)
+    } else {
+        Color32::TRANSPARENT
     };
-    let resp = IconButton::new(crate::i18n::t(tooltip), egui::vec2(size, size), &style).selected(selected).show(ui, |ui, rect, _| {
-        // A single tint would erase the blue geometry and orange picked points. Keep the
-        // original painter and its explicit dimming on the same parent-enabled UI.
-        paint(ui.painter(), rect.shrink(size * 0.08), icon, !ui.is_enabled());
-    });
+    if fill != Color32::TRANSPARENT {
+        ui.painter().rect_filled(rect, RADIUS, fill);
+    }
+    // A single tint would erase the blue geometry and orange picked points: the original painter keeps its own
+    // colours and its explicit dimming.
+    paint(ui.painter(), rect.shrink(size * 0.08), icon, !ui.is_enabled());
+    if resp.has_focus() && size > 4.0 {
+        ui.painter().rect_stroke(rect.shrink(2.0), RADIUS, Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
+    }
     crate::control::record_widget(ui, &resp, tooltip, "button", Some(selected));
     resp
 }
