@@ -1369,12 +1369,20 @@
           <span class="st-file-icon">${ICON.file}</span>
           <span class="st-file-name">${esc(f.name)}</span>
           <span class="st-file-meta">${esc(fmtDate(f.modified))} · ${esc(fmtSize(f.size))}</span>
-          <span class="st-file-acts"><button class="st-link" data-a="rename">Переименовать</button><button class="st-link danger" data-a="delete">Удалить</button></span>
+          <span class="st-file-acts"><button class="st-link" data-a="down" title="Скачать на компьютер">Скачать</button><button class="st-link" data-a="rename">Переименовать</button><button class="st-link danger" data-a="delete">Удалить</button></span>
         </div>`).join('');
       box.querySelectorAll('.st-file').forEach((row) => {
         const f = rows[+row.dataset.i];
         row.onclick = (e) => { if (!e.target.closest('button')) load(f.name); };
         row.onkeydown = (e) => { if (e.key === 'Enter') load(f.name); };
+        row.querySelector('[data-a="down"]').onclick = () => {
+          const a = document.createElement('a');
+          a.href = api('action=load&name=' + encodeURIComponent(f.name));
+          a.download = f.name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        };
         row.querySelector('[data-a="rename"]').onclick = () => rename(f.name);
         row.querySelector('[data-a="delete"]').onclick = () => remove(f.name);
       });
