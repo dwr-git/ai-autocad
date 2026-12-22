@@ -48,11 +48,20 @@
   // читается в отдельной копии редактора в Web Worker (studio/dwgcheck.js): если читатель DWG там
   // остановился, редактор не открывает файл и пишет, что он повреждён. Если проверка не запустилась
   // (нет модуля или Worker) или идёт дольше 2 минут — файл открывается как обычно.
+  // Модуль редактора собирается из тех же частей (app/parts.txt), что скачала страница: они уже в кэше браузера.
+  let dwgModuleReady = null;
+  const dwgModule = () => (dwgModuleReady ||= (async () => {
+    const list = (await (await fetch('app/parts.txt', { cache: 'no-cache' })).text()).split('\n').map((l) => l.trim()).filter(Boolean);
+    const loader = (list.find((l) => /^#?\s*loader \S+\.js$/.test(l)) || '').split(' ').pop();
+    const parts = list.slice(1).filter((l) => !l.startsWith('#') && !l.startsWith('loader '));
+    if (!loader || !parts.length) throw new Error('нет списка частей');
+    const whole = new Blob(await Promise.all(parts.map(async (f) => { const r = await fetch('app/' + f); if (!r.ok) throw new Error(f + ': HTTP ' + r.status); return r.arrayBuffer(); })));
+    const head = new Uint8Array(await whole.slice(0, 2).arrayBuffer());
+    const wasm = head[0] === 0x1f && head[1] === 0x8b ? await new Response(whole.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : await whole.arrayBuffer();
+    return { loader: new URL('app/' + loader, document.baseURI).href, module: await WebAssembly.compile(wasm) };
+  })().catch((e) => { dwgModuleReady = null; throw e; }));
   window.aiautocadCheckDwg = (name, bytes) => new Promise((resolve) => {
-    // Модуль редактора — тот же, что загрузила страница (index.html сборки).
-    const link = [...document.querySelectorAll('link[rel="modulepreload"]')].map((l) => l.href).find((h) => /ai-autocad-[\w-]+\.js(\?|$)/.test(h));
-    if (!link || typeof Worker !== 'function') { resolve(''); return; }
-    const app = { loader: link, module: link.replace(/\.js(\?.*)?$/, '_bg.wasm') };
+    if (typeof Worker !== 'function') { resolve(''); return; }
     let worker;
     try { worker = new Worker(new URL('studio/dwgcheck.js', document.baseURI), { type: 'module' }); } catch { resolve(''); return; }
     let ready = false;
@@ -67,7 +76,7 @@
       else if (m.stage === 'done') { if (!m.ok) console.warn('AI Чертежи: DWG не читается', m.error); done(m.ok ? '' : broken); }
     };
     worker.onerror = (e) => { e.preventDefault(); done(ready ? broken : ''); };
-    try { worker.postMessage({ loader: app.loader, module: app.module, name, bytes }, [bytes.buffer]); } catch { done(''); }
+    dwgModule().then((app) => worker.postMessage({ loader: app.loader, module: app.module, name, bytes }, [bytes.buffer])).catch((e) => { console.warn('AI Чертежи: проверка DWG не запустилась', e); done(''); });
   });
 
   // ------------------------------------------------------------------ мост к редактору
@@ -453,6 +462,14 @@
   for (const type of ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut']) {
     root.addEventListener(type, (e) => e.stopPropagation());
   }
+  // Щелчок по редактору возвращает ему клавиатуру: иначе Delete, Ctrl+Z и горячие клавиши попадали в поле помощника.
+  document.addEventListener('pointerdown', (e) => {
+    const c = e.target;
+    if (!(c instanceof HTMLCanvasElement) || root.contains(c) || !root.contains(document.activeElement)) return;
+    document.activeElement.blur();
+    if (c.tabIndex < 0 && !c.hasAttribute('tabindex')) c.tabIndex = 0;
+    c.focus({ preventScroll: true });
+  }, true);
 
   let mode = store.get('mode2', CFG.defaultMode === 'advice' ? 'advice' : 'act');
   let attachScreen = store.get('eye', true);

@@ -139,6 +139,7 @@ else:
 edit(W + 'main.rs', 'let session = if app_bridge.is_some() { Session::empty() } else { Session::new() };',
      'let mut session = Session::empty();\n                        session.new_drawing(true);', 'при запуске открыт чистый чертёж')
 edit('crates/doc/src/lib.rs', 'vec![Layout::new("Layout1", 1), Layout::new("Layout2", 2)]', 'vec![Layout::new("Лист1", 1), Layout::new("Лист2", 2)]', 'листы: «Лист1», «Лист2»')
+edit('crates/doc/src/lib.rs', '        d.scales = metric_scales();\n        d.dim_styles.push(DimStyle::iso25());\n', '        d.scales = metric_scales();\n        // Studio: Arial, as in the usual metric template: the stroke font has no Russian letters.\n        d.text_styles = vec![TextStyle { font: "arial.ttf".into(), ..TextStyle::default() }].into();\n        d.dim_styles.push(DimStyle::iso25());\n', 'текст в новом чертеже — Arial')
 edit('crates/engine/src/cmd/layout.rs', 'format!("Layout{i}")', 'format!("Лист{i}")', 'листы: следующий')
 edit(U + 'cmdline.rs', 'egui::Align2::LEFT_TOP, l, crate::theme::small(), t.text_dim);', 'egui::Align2::LEFT_TOP, crate::i18n::log_line(l), crate::theme::small(), t.text_dim);', 'командная строка: последние строки')
 edit(U + 'cmdline.rs', 'egui::Align2::LEFT_CENTER, l, crate::theme::small(), t.text_dim);', 'egui::Align2::LEFT_CENTER, crate::i18n::log_line(l), crate::theme::small(), t.text_dim);', 'командная строка: история')
