@@ -1,0 +1,2596 @@
+# Слова общих элементов каркаса (окна, выбор цвета, списки, поля): контекст <TAB> английский <TAB> русский.
+# Наши строки и общий каталог storytold/craft-i18n (MIT OR Apache-2.0).
+	{x} Hz, {y} dB	{x} Гц, {y} дБ
+	{n}k	{n}к
+	Bin path	Путь к корзине
+	{selected} of {total} items selected	Выделено {selected} из {total}
+	No items match the search	Ничего не найдено
+	This bin is empty	Корзина пуста
+	Thumbnail Size	Размер миниатюр
+	Rendering…	Обработка…
+	Render failed	Не удалось обработать
+	picked	выбрано
+	rejected	отклонено
+@plural	{n} star|{n} stars	{n} звезда|{n} звезды|{n} звёзд
+	Places	Места
+	Volumes	Диски
+	Recent Folders	Недавние папки
+	Desktop	Рабочий стол
+	Downloads	Загрузки
+	Pictures	Изображения
+	Movies	Видео
+	Keep in Places	Закрепить в «Местах»
+	Remove from Places	Убрать из «Мест»
+	Show in Finder	Показать в Finder
+	Show in File Manager	Показать в папке
+	Clear Recent Folders	Очистить недавние папки
+	Restore All	Восстановить все
+	Find the missing files, or leave them offline.	Найдите недостающие файлы или оставьте их недоступными.
+	Match file properties	Сверять свойства файлов
+	Same File	Тот же файл
+	Search finished	Поиск закончен
+@plural	Searching… {n} file|Searching… {n} files	Поиск… {n} файл|Поиск… {n} файла|Поиск… {n} файлов
+	same file	тот же файл
+	matches	совпадает
+	different file	другой файл
+	No candidates found	Подходящих файлов нет
+	File name differs ({found} vs {wanted})	Имя отличается ({found} вместо {wanted})
+	Extension differs (.{found} vs .{wanted})	Расширение отличается (.{found} вместо .{wanted})
+	Not the same file: {found} bytes, the original had {wanted}	Другой файл: {found} байт, в исходном {wanted}
+	Not the same file: the contents differ	Другой файл: содержимое отличается
+	Can't read the file: {reason}	Не удалось прочитать файл: {reason}
+	Candidates	Подходящие файлы
+	No candidates yet. Search a folder or locate the file.	Пока ничего. Найдите в папке или укажите файл.
+	No preview	Нет просмотра
+	Link Anyway	Всё равно связать
+	Leave Offline	Оставить недоступным
+	Leave All Offline	Оставить все недоступными
+	Show Missing	Показать недостающие
+	Show Modified	Показать изменённые
+	Show Embedded	Показать встроенные
+	Sort by Name	По имени
+	Sort by Kind	По виду
+	Sort by Status	По состоянию
+	Relink…	Связать заново…
+	Relink to Folder…	Связать с папкой…
+	Find Missing Links…	Найти недостающие…
+	Update Link	Обновить связь
+	Reveal in File Manager	Показать в папке
+	Go to Link	Перейти к связи
+	Link Info	Сведения о связи
+	Page {n}	Страница {n}
+	Embedded	Встроено
+	Links Menu	Меню связей
+	No links	Нет связей
+	No link selected	Связь не выбрана
+	This folder can't be read: {error}	Не удалось прочитать папку: {error}
+	{name} wasn't found.	«{name}» не найдено.
+	Showing the first {count} items.	Показаны первые {count}.
+	“{name}” already exists. Replace it?	«{name}» уже существует. Заменить?
+	Print preview image	Просмотр печати
+	Printer Setup	Настройка принтера
+	Image box	Рамка изображения
+	{n} of {count}	{n} из {count}
+	Print Settings…	Параметры печати…
+	of the following rules:	из условий:
+	all	все
+	any	любое
+	none	ни одного
+	and	и
+	And	И
+	Or	Или
+	+ Rule	+ Условие
+	+ Group	+ Группа
+	Remove this rule	Удалить условие
+	Remove this group	Удалить группу
+	Is set	Задано
+	Error checking options	Параметры проверки ошибок
+	PivotTable Fields	Поля сводной таблицы
+	Choose fields to add to report:	Выберите поля для отчёта:
+	Use a field's menu to move it between areas:	Перемещайте поле между областями через его меню:
+	Drag fields here	Перетащите поля сюда
+	Values	Значения
+	Move to {area}	Переместить: {area}
+	Remove Field	Удалить поле
+	Calculated Field…	Вычисляемое поле…
+	Report Layout	Макет отчёта
+	Show in Compact Form	Показать в сжатой форме
+	Show in Outline Form	Показать в форме структуры
+	Show in Tabular Form	Показать в табличной форме
+	Σ Values	Σ Значения
+	Summarize by Sum	Итог: сумма
+	Summarize by Count	Итог: количество
+	Summarize by Average	Итог: среднее
+	Summarize by Max	Итог: максимум
+	Summarize by Min	Итог: минимум
+	Show as No Calculation	Без вычислений
+	Show as % of Grand Total	% от общей суммы
+	Show as Running Total	С нарастающим итогом
+	Show as Rank	По рангу
+	Sort A to Z	Сортировка от А до Я
+	Sort Z to A	Сортировка от Я до А
+	Group by Years	Группировать по годам
+	Group by Quarters	Группировать по кварталам
+	Group by Months	Группировать по месяцам
+	{column} (Showing All)	{column} (показаны все)
+	{column}: Filter applied	{column}: фильтр применён
+	Select Cells	Выделить ячейки
+	Resize Column	Ширина столбца
+	Resize Row	Высота строки
+	Move Cells	Переместить ячейки
+	Column {name}	Столбец {name}
+	Row {n}	Строка {n}
+	Level {n}	Уровень {n}
+	Hide Detail, rows {first}–{last}	Скрыть детали, строки {first}–{last}
+	Show Detail, rows {first}–{last}	Показать детали, строки {first}–{last}
+	Hide Detail, columns {first}–{last}	Скрыть детали, столбцы {first}–{last}
+	Show Detail, columns {first}–{last}	Показать детали, столбцы {first}–{last}
+	Clear Filter	Очистить фильтр
+	Average: {v}	Среднее: {v}
+	Count: {v}	Количество: {v}
+	Numerical Count: {v}	Количество чисел: {v}
+	Minimum: {v}	Минимум: {v}
+	Maximum: {v}	Максимум: {v}
+	Sum: {v}	Сумма: {v}
+	Numerical Count	Количество чисел
+	Sum	Сумма
+	Click to copy	Щёлкните, чтобы скопировать
+	REC	ЗАП
+	Multi-Camera Record On/Off	Запись многокамерного монтажа
+	Edit Value Graph	Править график значений
+	Edit Speed Graph	Править график скорости
+	Show Selected Properties (else all animated properties)	Показывать выделенные свойства (иначе все анимированные)
+	Show Reference Graph	Показать опорный график
+	Auto-zoom graph height	Автомасштаб высоты графика
+	Fit selection to view	Вписать выделенное
+	Fit all graphs to view	Вписать все графики
+	Separate Dimensions	Разделить измерения
+	Convert selected keyframes to Hold	Ключевые кадры: удержание
+	Convert selected keyframes to Linear	Ключевые кадры: линейно
+	Convert selected keyframes to Auto Bezier	Ключевые кадры: авто Безье
+	Easy Ease (F9)	Плавно (F9)
+	Easy Ease In (Shift+F9)	Плавный вход (Shift+F9)
+	Easy Ease Out (Ctrl+Shift+F9)	Плавный выход (Ctrl+Shift+F9)
+	Go to previous keyframe of {name}	Предыдущий ключевой кадр: {name}
+	Go to next keyframe of {name}	Следующий ключевой кадр: {name}
+	Add/Remove Keyframe of {name}	Поставить или убрать ключевой кадр: {name}
+	Marker bin	Набор маркеров
+	Marker bin: drag a marker to the time ruler	Перетащите маркер на линейку времени
+	Time:	Время:
+	URL:	Адрес:
+	This is not a web address.	Это не веб-адрес.
+	Add Color	Добавить цвет
+	Notes:	Заметки:
+	Edit Marker @ {time}	Правка маркера, {time}
+	End of {name}	Конец «{name}»
+	Toggle effect	Включить или выключить эффект
+	{time} left	осталось {time}
+@plural	{n} s|{n} s	{n} с|{n} с|{n} с
+	Work Area Start	Начало рабочей области
+	Work Area End	Конец рабочей области
+	Split V In	Вход видео отдельно
+	Split V Out	Выход видео отдельно
+	Split A In	Вход звука отдельно
+	Split A Out	Выход звука отдельно
+	In to Out	От входа до выхода
+	Blank line	Пустая строка
+	Slip: {frames} frame	Сдвиг: {frames} кадр
+	Slip: {frames} frames	Сдвиг: {frames} кадр.
+	Enter a time.	Введите время.
+	Sequence Display	Отображение последовательности
+	Row options	Параметры строки
+	Play or pause media	Воспроизвести или приостановить
+	Back 0.25 seconds	Назад на 0,25 секунды
+	Forward 0.25 seconds	Вперёд на 0,25 секунды
+	Seek	Перемотка
+	Media controls	Управление воспроизведением
+	Play Around Edit	Воспроизвести вокруг склейки
+	Pause Play Around Edit	Приостановить воспроизведение вокруг склейки
+	Toggle Track Lock	Заблокировать или разблокировать дорожку
+	Toggle track targeting	Выбрать дорожку целевой
+	Toggle Sync Lock	Блокировка синхронизации
+	Toggle Track Output	Показывать или скрывать дорожку
+	Mute Track	Выключить звук дорожки
+	Solo Track	Соло
+	Overview	Обзор
+	Source patch	Назначение источника
+	Time scroll bar	Прокрутка времени
+	Move Playhead	Переместить указатель воспроизведения
+	Drag to change the height of {track}	Потяните, чтобы изменить высоту «{track}»
+	Drag the top edge to change the height of {track}	Потяните верхний край, чтобы изменить высоту «{track}»
+	Toggle the height of {track}	Развернуть или свернуть «{track}»
+	Drag to change the width of the track headers	Потяните, чтобы изменить ширину заголовков дорожек
+	Video and audio tracks	Дорожки видео и звука
+	Drag to change how the room is shared between video and audio tracks	Потяните, чтобы разделить место между видео и звуком
+	Crop corner, top left	Кадрирование: левый верхний угол
+	Crop corner, top right	Кадрирование: правый верхний угол
+	Crop corner, bottom right	Кадрирование: правый нижний угол
+	Crop corner, bottom left	Кадрирование: левый нижний угол
+	Crop edge, top	Кадрирование: верхний край
+	Crop edge, right	Кадрирование: правый край
+	Crop edge, bottom	Кадрирование: нижний край
+	Crop edge, left	Кадрирование: левый край
+	Picture part	Часть изображения
+	Rotation compass	Компас поворота
+	Resize Windows to Fit	Подгонять размер окон
+	Scrubby Zoom	Масштаб перетаскиванием
+	Scroll All Windows	Прокручивать все окна
+	Rotate All Windows	Поворачивать все окна
+	Reset View	Сбросить вид
+	Fit Screen	По размеру экрана
+	View {n}	Вид {n}
+	Resize views	Изменить размер видов
+	Diameter {diameter} px, hardness {level} %	Диаметр {diameter} пикс., жёсткость {level} %
+	Diameter {diameter} px, hardness {level} %, flow {flow} %, angle {angle}°	Диаметр {diameter} пикс., жёсткость {level} %, нажим {flow} %, угол {angle}°
+	Open path	Открытый контур
+	Outline edges	Края контура
+	Hardness:	Жёсткость:
+	Density:	Плотность:
+	Flow:	Нажим:
+	Move bar	Переместить панель
+	Hide bar	Скрыть панель
+	Reset bar position	Вернуть панель на место
+	Pin bar position	Закрепить панель
+	The thumbnail could not be made	Не удалось создать миниатюру
+	{n} px	{n} пикс.
+	{n} pt	{n} пт
+	{n} in	{n} дюйм.
+	{n} cm	{n} см
+	{n} mm	{n} мм
+	{n} s	{n} с
+	{n} ft	{n} фт
+	{n} m	{n} м
+	{n} min	{n} мин
+	{n} fps	{n} кадр/с
+	{n} dB	{n} дБ
+	{n} ms	{n} мс
+	Pixels/Inch	пикс./дюйм
+	Lines/Inch	лин./дюйм
+	Don't show again	Больше не показывать
+	Reset to default: {value}	Вернуть значение по умолчанию: {value}
+	Delete {name}?	Удалить «{name}»?
+	Delete {things}? {names}	Удалить {things}? {names}
+	“{name}” has damaged data. Open it anyway?	Данные «{name}» повреждены. Всё равно открыть?
+	“{name}” was changed by another app after it was opened or saved here.	«{name}» изменён другой программой после открытия или сохранения здесь.
+	Delete vector mask	Удалить векторную маску
+	Delete the vector mask?	Удалить векторную маску?
+	Confirm	Подтвердить
+	Do you want to save the changes you made to “{name}” before closing?	Сохранить изменения в «{name}» перед закрытием?
+	Do you want to save the changes you made to “{name}” before quitting?	Сохранить изменения в «{name}» перед выходом?
+	Revert “{name}” to the last saved version? Your changes will be lost.	Вернуть «{name}» к последней сохранённой версии? Изменения будут потеряны.
+	Apply to All	Применить ко всем
+	“{name}” has unsaved changes from an earlier run, autosaved {age}.	В «{name}» есть несохранённые изменения с прошлого раза, автосохранение {age}.
+@plural	{n} session has unsaved changes:|{n} sessions have unsaved changes:	Несохранённые изменения, {n} сеанс:|Несохранённые изменения, {n} сеанса:|Несохранённые изменения, {n} сеансов:
+	Preview failed: {error}	Просмотр не удался: {error}
+	Show {pane}	Показать «{pane}»
+	Hide {pane}	Скрыть «{pane}»
+	Move tab group	Переместить группу вкладок
+	Move panel column	Переместить столбец панелей
+	Restore Defaults	Восстановить по умолчанию
+	{title} menu	Меню «{title}»
+	Restore {title} defaults	Вернуть «{title}» по умолчанию
+	The newest {shown} of {total}	Новейшие {shown} из {total}
+	Unpin {name}	Открепить «{name}»
+	Opening {name}…	Открывается «{name}»…
+	Remove {name} from Recent	Убрать «{name}» из недавних
+	File type: {type}	Тип файла: {type}
+	{title} — Edited	{title} — изменено
+	Align and distribute	Выровнять и распределить
+	Fixed Ratio	Фиксированные пропорции
+	Document Sizes	Размеры документа
+	Document Dimensions	Габариты документа
+	Measurement Scale	Масштаб измерений
+	Scratch Sizes	Временные файлы
+	Efficiency	Эффективность
+	Timing	Время
+	Current Tool	Текущий инструмент
+	Layer Count	Число слоёв
+	Doc: {flat}/{layered}	Док: {flat}/{layered}
+	Efficiency: {value}	Эффективность: {value}
+	{width} x {height}	{width} × {height}
+	{width} x {height} ({resolution} ppi)	{width} × {height} ({resolution} пикс./дюйм)
+	{label} options	Параметры: {label}
+	{name}, modified	{name}, изменён
+	{tab}, modified	{tab}, изменён
+	Hold {chord}	Удерживайте {chord}
+@plural	{n} error|{n} errors	{n} ошибка|{n} ошибки|{n} ошибок
+@plural	{n} warning|{n} warnings	{n} предупреждение|{n} предупреждения|{n} предупреждений
+@plural	{n} message|{n} messages	{n} сообщение|{n} сообщения|{n} сообщений
+@plural	Undo {n} Action|Undo {n} Actions	Отменить {n} действие|Отменить {n} действия|Отменить {n} действий
+	No findings	Замечаний нет
+	Search menus	Поиск в меню
+	Tab Group	Группа вкладок
+	Show All Menu Items	Показать все пункты меню
+	Preferences saved	Настройки сохранены
+	Preferences can't be saved	Не удалось сохранить настройки
+	Couldn't save preferences: {error}. Retrying…	Не удалось сохранить настройки: {error}. Повтор…
+	Preferences won't be saved: {reason}	Настройки не сохранятся: {reason}
+	Pick by	Выбирать по
+	Close {tab}	Закрыть «{tab}»
+@plural	+{n} more|+{n} more	ещё {n}|ещё {n}|ещё {n}
+	An integer between {low} and {high} is required. Closest value inserted.	Нужно целое число от {low} до {high}. Подставлено ближайшее.
+	A value between {low} and {high} is required. Closest value inserted.	Нужно значение от {low} до {high}. Подставлено ближайшее.
+	A number between {low} and {high} is required. Closest value inserted.	Нужно число от {low} до {high}. Подставлено ближайшее.
+	Invalid numeric entry. An integer between {low} and {high} is required. Previous value inserted.	Это не число. Нужно целое от {low} до {high}. Возвращено прежнее значение.
+	Invalid numeric entry. A value between {low} and {high} is required. Previous value inserted.	Это не число. Нужно значение от {low} до {high}. Возвращено прежнее значение.
+	Invalid numeric entry. A number between {low} and {high} is required. Previous value inserted.	Это не число. Нужно число от {low} до {high}. Возвращено прежнее значение.
+	Invalid numeric entry. A number between {low} and {high} is required. Restored last valid value.	Это не число. Нужно число от {low} до {high}. Возвращено прежнее значение.
+	Select {name}	Выбрать «{name}»
+	Rating of {name}	Оценка «{name}»
+	{from} to {to}	{from} – {to}
+	Select Custom Color…	Выбрать свой цвет…
+	Color {n}	Цвет {n}
+	Hue {hue} degrees, saturation {saturation} %	Тон {hue}°, насыщенность {saturation} %
+	Hue {hue} degrees, brightness {brightness} %	Тон {hue}°, яркость {brightness} %
+	Sample Size:	Размер пробы:
+	Point Sample	Точка
+	{n} by {n} Average	Среднее {n} × {n}
+	Sample:	Образец:
+	Current Layer	Активный слой
+	Current & Below	Активный и ниже
+	Show Sampling Ring	Показывать кольцо пробы
+	Double-click a color stop, or press Enter on it, to edit its color	Дважды щёлкните точку цвета или нажмите Enter, чтобы изменить цвет
+	Color stop {i} of {n}	Точка цвета {i} из {n}
+	{location}, {hex}, opacity {opacity}	{location}, {hex}, непрозрачность {opacity}
+	Opacity stop {i} of {n}	Точка непрозрачности {i} из {n}
+	{location}, opacity {opacity}	{location}, непрозрачность {opacity}
+	Midpoint {i}	Середина {i}
+@plural	{n} color stop|{n} color stops	{n} точка цвета|{n} точки цвета|{n} точек цвета
+@plural	{n} opacity stop|{n} opacity stops	{n} точка непрозрачности|{n} точки непрозрачности|{n} точек непрозрачности
+@plural	{n} stop|{n} stops	{n} точка|{n} точки|{n} точек
+	Remove stop	Удалить точку
+	Cool	Холодные
+	Warm	Тёплые
+	Monochromatic	Одноцветная
+	Ruler Units	Единицы линейки
+	W	Ш
+	H	В
+	Doc: {width} x {height}	Док: {width} × {height}
+	3D LUT File	Файл 3D LUT
+	Load 3D LUT…	Загрузить 3D LUT…
+	Cross Process	Кросс-процесс
+	Pattern: {name}	Узор: {name}
+	Picture: {name}	Изображение: {name}
+	Remove {name}	Удалить «{name}»
+	Recently Used Colors	Недавние цвета
+	Create new swatch	Создать образец
+	Spot	Плашечный
+	Color model: {model}	Цветовая модель: {model}
+	Field shows	Поле показывает
+	new	новый
+	current	текущий
+	Space	Пространство
+	Copy RGB values	Копировать значения RGB
+	Copy hex color	Копировать HEX
+	Degrees	Градусы
+	{min} to {max}	от {min} до {max}
+	Color Picker (Foreground Color)	Выбор цвета (основной)
+	Color Picker (Background Color)	Выбор цвета (фоновый)
+	Out of gamut for printing: click for the nearest printable color	Вне печатного охвата: щёлкните, чтобы взять ближайший печатный цвет
+	Not a web color: click for the nearest web color	Не веб-цвет: щёлкните, чтобы взять ближайший
+	Embedded Profile Mismatch	Встроенный профиль отличается
+	Use the embedded profile ({profile})	Использовать встроенный профиль ({profile})
+	Convert to the working space ({profile})	Преобразовать в рабочее пространство ({profile})
+	Discard the embedded profile (don't color manage)	Отбросить встроенный профиль
+	Leave as is (don't color manage)	Оставить как есть
+	Assign working space	Назначить рабочее пространство
+	Remember this choice for future images	Запомнить выбор для следующих изображений
+	Click to pick · Esc to cancel	Щёлкните, чтобы взять цвет · Esc — отмена
+	Scroll to zoom	Колесо — масштаб
+	Color Swatch {n}	Образец {n}
+	Swatches imported with changes	Образцы импортированы с изменениями
+	Swatches exported with changes	Образцы экспортированы с изменениями
+	Swatches could not be imported: {reason}	Не удалось импортировать образцы: {reason}
+	Swatches could not be exported: {reason}	Не удалось экспортировать образцы: {reason}
+	{label} theme colours	{label}: цвета темы
+	{label} standard colours	{label}: стандартные цвета
+	Menus	Меню
+	Toolbar	Панель инструментов
+	Part of	Часть
+	Report a Bug	Сообщить об ошибке
+	JPEG Options	Параметры JPEG
+	TIFF Options	Параметры TIFF
+	Targa Options	Параметры Targa
+	DDS Options	Параметры DDS
+	Image Options	Параметры изображения
+	Format Options	Параметры формата
+	Baseline ("Standard")	Базовый («Стандартный»)
+	Baseline Optimized	Базовый оптимизированный
+	Discard Layers and Save a Copy	Без слоёв, сохранить копию
+	Including layers will increase file size.	Со слоями файл будет больше.
+	Save Image Pyramid	Сохранить пирамиду изображений
+	Save Transparency	Сохранить прозрачность
+	Generate Mipmaps	Создать MIP-карты
+	File Settings	Параметры файла
+	Lossless	Без потерь
+	Copyright and Contact Info	Авторские права и контакты
+	Document Profile	Профиль документа
+	Embed Color Profile	Встроить цветовой профиль
+	Actual Pixels	Реальные пиксели
+	Size {n}	Размер {n}
+	Suffix {n}	Суффикс {n}
+	Remove size {n}	Удалить размер {n}
+	{width} × {height} px	{width} × {height} пикс.
+	Assets	Ресурсы
+	Select at least one asset to export	Выберите хотя бы один ресурс для экспорта
+	Use:	Использовать:
+	Add Open Files	Добавить открытые файлы
+	Sort By Name	Сортировать по имени
+	Add the files to load	Добавьте файлы для загрузки
+	Edit Selected Guides	Правка выделенных направляющих
+	Light Red	Светло-красный
+	Medium Blue	Синий
+	New Guide Layout	Новая сетка направляющих
+	5 Columns, 3 Rows	5 столбцов, 3 строки
+	8 Columns	8 столбцов
+	12 Columns	12 столбцов
+	Selected Artboards	Выделенные монтажные области
+	Leave empty for automatic size	Оставьте пустым для автоматического размера
+	Margin	Поле
+	Center Columns	Центрировать столбцы
+	Clear Existing Guides	Удалить имеющиеся направляющие
+	Run	Выполнить
+	Landscape, 3 x 2	Альбомная, 3 × 2
+	Landscape, 6 x 4	Альбомная, 6 × 4
+	Landscape, 7 x 5	Альбомная, 7 × 5
+	Landscape, 10 x 8	Альбомная, 10 × 8
+	Portrait, 2 x 3	Книжная, 2 × 3
+	Portrait, 4 x 6	Книжная, 4 × 6
+	Portrait, 5 x 7	Книжная, 5 × 7
+	Portrait, 8 x 10	Книжная, 8 × 10
+	Web Most Common	Веб, самый частый
+	Web Minimum	Веб, минимальный
+	Web Large	Веб, большой
+	Art & Illustration	Иллюстрация
+	Film & Video	Кино и видео
+	Untitled-1	Без имени-1
+	Resolution Unit	Единицы разрешения
+	Color Profile	Цветовой профиль
+	Custom background color	Свой цвет фона
+	Save Document Preset	Сохранить набор параметров
+	Preset Name	Название набора
+	Saved {n}	Сохранённые: {n}
+	No saved presets yet.	Сохранённых наборов пока нет.
+	Lab Color	Цвет Lab
+	Blank Document Presets ({n})	Пустые документы ({n})
+	Your Recent Items ({n})	Недавние ({n})
+	Default {app} Size	Размер по умолчанию
+	{name} (modified)	{name} (изменён)
+	{setting}: {value}	{setting}: {value}
+	Page {p} of {n}	Страница {p} из {n}
+	Sheet {p} of {n}	Лист {p} из {n}
+	Preview: page {p} of {n}	Просмотр: страница {p} из {n}
+	Preview: sheet {p} of {n}	Просмотр: лист {p} из {n}
+@plural	{n} note|{n} notes	{n} заметка|{n} заметки|{n} заметок
+	Save for Web (Legacy)	Сохранить для веба
+	Constrain proportions	Сохранять пропорции
+	{n} Kbps	{n} Кбит/с
+	{n} Mbps	{n} Мбит/с
+	Canvas Size	Размер холста
+	{size} (was {old})	{size} (было {old})
+	Current Size	Текущий размер
+	New Size	Новый размер
+	Resample	Ресамплинг
+	Relative to current dimension	Относительно текущего размера
+	Each side must be 1 to {max} pixels.	Каждая сторона — от 1 до {max} пикселей.
+	Preserve Details	Сохранять детали
+	Bicubic Smoother (enlargement)	Бикубическая, глаже (увеличение)
+	Bicubic Sharper (reduction)	Бикубическая, чётче (уменьшение)
+	Bicubic (smooth gradients)	Бикубическая (плавные градиенты)
+	Nearest Neighbor (hard edges)	По соседним пикселям (чёткие края)
+	Lanczos (sharp)	Ланцош (чётко)
+	{name} opacity	{name}: непрозрачность
+	{name} (missing)	{name} (нет)
+	No properties	Нет свойств
+	Search commands	Поиск команд
+	Search commands, tools and panels…	Поиск команд, инструментов и панелей…
+@plural	{n} result|{n} results	{n} результат|{n} результата|{n} результатов
+	{n} of {total}	{n} из {total}
+	Search Preferences	Поиск в настройках
+	{n} match	Совпадений: {n}
+	{n} matches	Совпадений: {n}
+	No matching settings	Подходящих настроек нет
+	Suggested settings	Предлагаемые настройки
+	{text} - see all results	{text} — все результаты
+	No results found for "{text}"	По запросу «{text}» ничего нет
+	These settings aren't available yet.	Эти настройки пока недоступны.
+	Applies at next launch.	Применится при следующем запуске.
+	Move to	Переместить в
+@plural	{n} preset|{n} presets	{n} пресет|{n} пресета|{n} пресетов
+	Edit {name}	Изменить «{name}»
+	{name} (built-in)	{name} (встроенный)
+	Preset Type	Тип пресета
+	No presets of this type.	Пресетов этого типа нет.
+	Try again	Повторить
+	See who this is shared with, and invite somebody	Кому открыт доступ; пригласить
+	My files	Мои файлы
+	read-only	только чтение
+	File name	Имя файла
+	Keep editing	Продолжить правку
+	Reading only	Только чтение
+	All Layers no Adjustments	Все слои без корректирующих
+	Current & Below no Adjustments	Активный и ниже без корректирующих
+	Delete stop	Удалить точку
+	Selected stop	Выбранная точка
+	Stop color	Цвет точки
+	Rule	Правило
+	Set base color to the current color	Сделать текущий цвет основным
+	Harmony colors	Гармония цветов
+	Variations	Вариации
+	Shades	Тени
+	Tints	Оттенки
+	Muted	Приглушённые
+	Vivid	Яркие
+	Complementary	Дополнительные
+	Complementary 2	Дополнительные 2
+	Split Complementary	Раздельно-дополнительные
+	Left Complement	Левый дополнительный
+	Right Complement	Правый дополнительный
+	Analogous	Аналогичные
+	Analogous 2	Аналогичные 2
+	Triad	Триада
+	Triad 2	Триада 2
+	Triad 3	Триада 3
+	Tetrad	Тетрада
+	Tetrad 2	Тетрада 2
+	Tetrad 3	Тетрада 3
+	Compound	Составные
+	Compound 2	Составные 2
+	High Contrast	Высокий контраст
+	High Contrast 2	Высокий контраст 2
+	High Contrast 3	Высокий контраст 3
+	Pentagram	Пентаграмма
+	Warm Filter	Тёплый фильтр
+	Cool Filter	Холодный фильтр
+	Teal & Orange	Бирюзовый и оранжевый
+	Day for Night	День как ночь
+	Mono High Contrast	Монохром, высокий контраст
+	Picture	Картинка
+	Edit color	Изменить цвет
+	Invalid color	Недопустимый цвет
+	Detach style	Отсоединить стиль
+	Detach variable	Отсоединить переменную
+	Color styles	Стили цвета
+	Color Picker…	Палитра цветов…
+	Color Ramp	Цветовая шкала
+	Foreground color	Основной цвет
+	Background color	Фоновый цвет
+	Hex color	Код цвета
+	Swap fill and stroke	Поменять заливку и обводку
+	Default fill and stroke	Заливка и обводка по умолчанию
+	New color	Новый цвет
+	Restore current color	Вернуть текущий цвет
+	Sample color from the screen	Взять цвет с экрана
+	Choose Color…	Выбрать цвет…
+	Color Models	Цветовые модели
+	Swatch library	Библиотека образцов
+	Standard colors	Стандартные цвета
+	Shades of gray	Оттенки серого
+	Missing Profile	Нет профиля
+	Assign profile:	Назначить профиль:
+	Screen capture is not available here.	Снимок экрана здесь недоступен.
+	Color book color	Цвет из каталога
+	Theme Colors	Цвета темы
+	Standard Colors	Стандартные цвета
+	More Colors…	Другие цвета…
+	Saturation and brightness	Насыщенность и яркость
+	Choose a Folder	Выберите папку
+	Choose	Выбрать
+	Folder path	Путь к папке
+	Files and folders	Файлы и папки
+	File type	Тип файла
+	Reading the folder…	Чтение папки…
+	No items to show.	Нет объектов.
+	The file was not found.	Файл не найден.
+	Optical size	Оптический размер
+	Edit text to insert glyphs	Чтобы вставлять глифы, начните правку текста
+	Alternates for Selection	Варианты для выделенного
+	Latin	Латиница
+	Letterlike Symbols	Буквоподобные символы
+	Superscripts and Subscripts	Надстрочные и подстрочные
+	Missing Fonts	Нет шрифтов
+	Replace With	Заменить на
+	Default font	Шрифт по умолчанию
+	Replace Fonts	Заменить шрифты
+	Don't Replace	Не заменять
+	Document Fonts	Шрифты документа
+	Installed	Установлен
+	Sans serif	Без засечек
+	Handwriting	Рукописный
+	Search fonts by name	Найти шрифт по имени
+	Search installed fonts	Найти установленный шрифт
+	Filters	Фильтры
+	System fonts	Системные шрифты
+	All categories	Все категории
+	Any language	Любой язык
+	Any script	Любая письменность
+	All fonts	Все шрифты
+	Not installed	Не установлен
+	Clear filters	Сбросить фильтры
+	Sentence	Предложение
+	Alphabet	Алфавит
+	Numerals	Цифры
+	Sample text	Образец текста
+	Families	Семейства
+	No fonts match	Подходящих шрифтов нет
+	Try another name, or fewer filters.	Попробуйте другое имя или меньше фильтров.
+	Clear search and filters	Сбросить поиск и фильтры
+	Try another name.	Попробуйте другое имя.
+	Designer	Автор
+	Licence	Лицензия
+	No styles	Нет начертаний
+	Search and select fonts	Поиск и выбор шрифтов
+	Collapse Class and Tag List	Свернуть список классов
+	Recently Used Fonts	Недавние шрифты
+	All Fonts	Все шрифты
+	Show favorite fonts	Показать избранные шрифты
+	Show similar fonts	Показать похожие шрифты
+	Show variable fonts	Показать вариативные шрифты
+	Filter by class	Фильтр по классу
+	Variable fonts	Вариативные шрифты
+	Similar fonts	Похожие шрифты
+	No matches found.	Ничего не найдено.
+	Font information is loading.	Сведения о шрифтах загружаются.
+	The font list is ready.	Список шрифтов готов.
+	Show styles	Показать начертания
+	Hide styles	Скрыть начертания
+	Variable	Вариативный
+	All Scripts	Все письменности
+	East Asian	Восточноазиатские
+	Any Kind	Любой
+	Font Technology	Технология шрифта
+	Sample Text	Образец текста
+	Heavy	Жирный
+	Narrow	Узкий
+	Wide	Широкий
+	Case	Регистр
+	Caps Only	Только прописные
+	Figures	Цифры
+	Clear Similar Fonts	Убрать похожие шрифты
+	Main menu	Главное меню
+	Report a Bug…	Сообщить об ошибке…
+	File view	Раздел «Файл»
+	File navigation	Навигация раздела «Файл»
+	Previous row	Предыдущий ряд
+	Next row	Следующий ряд
+	Scroll ribbon left	Прокрутить ленту влево
+	Scroll ribbon right	Прокрутить ленту вправо
+	Ribbon menu	Меню ленты
+	Reset All…	Сбросить всё…
+	Restore every default shortcut in this set?	Восстановить все сочетания этого набора?
+	Search:	Поиск:
+	Search by key	Искать по клавише
+	All Commands	Все команды
+	Fixed Keys	Постоянные клавиши
+	With Shortcut	С сочетанием
+	Changed	Изменённые
+	Conflicts	Конфликты
+	Hold Shortcuts	Сочетания с удержанием
+	Hold delay (seconds):	Задержка удержания (с):
+	Hold	Удержание
+	Commands	Команды
+	Select a command to see and change its shortcuts	Выберите команду, чтобы увидеть и изменить её сочетания
+	Current shortcuts:	Текущие сочетания:
+	New shortcut:	Новое сочетание:
+	press keys	нажмите клавиши
+	Context:	Контекст:
+	Currently assigned to:	Сейчас назначено:
+	Not assigned	Не назначено
+	Categories:	Категории:
+	Click a key to see its shortcuts	Щёлкните клавишу, чтобы увидеть её сочетания
+	Assign to Selected	Назначить выбранной
+	Select a command first	Сначала выберите команду
+	Nothing uses this key	Эта клавиша не используется
+	Take It	Забрать
+	Keep Both	Оставить обе
+	Go to Conflict	Перейти к конфликту
+	Accept	Принять
+	(modified)	(изменён)
+	Revert Set	Вернуть набор
+	Based on:	На основе:
+	Current shortcuts	Текущие сочетания
+	The name is empty, too long or has control characters	Имя пустое, слишком длинное или содержит управляющие символы
+	A set with this name exists	Набор с таким именем уже есть
+	Built-in sets cannot be changed	Встроенные наборы менять нельзя
+	The file is too large	Файл слишком большой
+	Set name:	Имя набора:
+	Cancel Import	Отменить импорт
+	Choose a command…	Выберите команду…
+	Not changed	Без изменений
+	Start	Начать
+	Include	Включить
+	Keys	Клавиши
+	Record a key	Записать клавишу
+	No modifier	Без модификатора
+	Sync with System	Как в системе
+	Next Mode	Следующий режим
+	Print Settings	Параметры печати
+	Sections	Разделы
+	Print Preset	Набор печати
+	[Custom]	[Свой]
+	Preset name	Имя набора
+	Save Preset	Сохранить набор
+	Print settings	Параметры печати
+	Select a printer	Выберите принтер
+	Printer default	По умолчанию принтера
+	Two-sided	Двусторонняя
+	One-sided	Односторонняя
+	Long edge	Длинный край
+	Short edge	Короткий край
+	Print in grayscale	Печатать в оттенках серого
+	Setup…	Настройка…
+	Properties…	Свойства…
+	(default)	(по умолчанию)
+	Finding printers…	Поиск принтеров…
+	Search printers	Найти принтер
+	No printers match.	Подходящих принтеров нет.
+	Crop frame	Рамка кадрирования
+	Whole frame	Вся рамка
+	Horizontal ruler	Горизонтальная линейка
+	Vertical ruler	Вертикальная линейка
+	Ruler origin	Начало линеек
+	Ruler units	Единицы линеек
+	Reset Zero Point	Сбросить начало координат
+	Horizontal scroll bar	Горизонтальная полоса прокрутки
+	Vertical scroll bar	Вертикальная полоса прокрутки
+	Scroll left	Прокрутить влево
+	Scroll right	Прокрутить вправо
+	Scroll up	Прокрутить вверх
+	Scroll down	Прокрутить вниз
+	Zoom direction	Направление масштаба
+	Zoom All Windows	Масштаб во всех окнах
+	Zoom all open document windows when using the Zoom Tool	Менять масштаб во всех окнах инструментом «Масштаб»
+	Click and drag left to zoom out or right to zoom in continuously.	Перетаскивайте влево, чтобы уменьшать, и вправо, чтобы увеличивать.
+	Scroll all open document windows when using the hand tool	Прокручивать все окна инструментом «Рука»
+	Rotation Angle	Угол поворота
+	Document preview	Просмотр документа
+	Vertical guide	Вертикальная направляющая
+	Horizontal guide	Горизонтальная направляющая
+	Centre	По центру
+	The file is missing	Файла нет
+	The picture could not be read	Не удалось прочитать картинку
+	The picture could not be made	Не удалось создать картинку
+	Still rendering…	Идёт отрисовка…
+	Seconds	Секунды
+	Frames	Кадры
+	Frames/Second	Кадр/с
+	Decibels	Децибелы
+	Centimetres	Сантиметры
+	Millimetres	Миллиметры
+	Pixels/Centimetre	Пикс/см
+	Minutes	Минуты
+	Lines/Centimetre	Линий/см
+	Feet	Футы
+	Feet & Inches	Футы и дюймы
+	Yards	Ярды
+	Metres	Метры
+	Letters	Буквы
+	Hyphens	Дефисы
+	Per Inch	На дюйм
+	Milliseconds	Миллисекунды
+	Reset to default	Сбросить
+	Recording	Запись
+	Click to sort.	Щёлкните, чтобы отсортировать.
+	Drag to move the column.	Перетащите, чтобы переместить столбец.
+	Drag its edge to resize it.	Перетащите край, чтобы изменить ширину.
+	Column divider	Граница столбца
+	English	Английский
+	Damaged file	Файл повреждён
+	Open Anyway	Всё равно открыть
+	File changed	Файл изменился
+	Replace it with this document, or cancel and use Save As to keep both.	Замените его этим документом или отмените и сохраните через «Сохранить как», чтобы остались оба.
+	Replace file	Заменить файл
+	Delete mask	Удалить маску
+	Apply the mask to the layer before removing it?	Применить маску к слою перед удалением?
+	Recover Unsaved Work	Восстановить несохранённую работу
+	Password-protected	Защищён паролем
+	Not Now	Не сейчас
+	Continue in Background	Продолжить в фоне
+	Updating preview	Обновление просмотра
+	Preview unavailable	Просмотр недоступен
+	Undock Panel	Открепить панель
+	Undock Panel Group	Открепить группу панелей
+	Close Panel Group	Закрыть группу панелей
+	Collapse column to icons	Свернуть столбец в значки
+	Expand column	Развернуть столбец
+	Show in two columns	В два столбца
+	Show in one column	В один столбец
+	Move panel window	Переместить окно панели
+	Close panel window	Закрыть окно панели
+	Panel Menu	Меню панели
+	Choose a workspace	Выбрать рабочую среду
+	Pane options	Параметры области
+	Search Tools	Поиск инструментов
+	All Tools	Все инструменты
+	Drag tools to or from the toolbar.	Перетаскивайте инструменты на панель и с неё.
+	On toolbar	На панели
+	Tear Off Group	Открепить группу
+	Drawer Menu	Меню ящика
+	More actions	Другие действия
+	Float	Сделать плавающей
+	A built-in workspace has this name.	Так называется встроенная рабочая среда.
+	A saved workspace has this name. OK replaces it.	Рабочая среда с таким именем уже есть. «ОК» заменит её.
+	Panel locations are always saved in the workspace.	Расположение панелей сохраняется всегда.
+	The current workspace can't be deleted.	Текущую рабочую среду удалить нельзя.
+	Edit Workspaces	Изменить рабочие среды
+	Restore Original	Вернуть исходную
+	Licenses	Лицензии
+	License	Лицензия
+	What went wrong?	Что пошло не так?
+	Issue type	Вид ошибки
+	Include system details	Приложить сведения о системе
+	About system details	О сведениях о системе
+	Send Report	Отправить
+	Sending report…	Отправляю…
+	Report sent. Thank you!	Отправлено. Спасибо!
+	Couldn't send the report. Try again.	Не удалось отправить. Повторите.
+	Template	Шаблон
+	Choose File…	Выбрать файл…
+	Alt-click to edit the template	Alt-щелчок — изменить шаблон
+	Constrain Proportions	Сохранить пропорции
+	Bits/Pixel	Бит/пиксел
+	Scale must be within 1–7500 percent	Масштаб — от 1 до 7500 %
+	The size could not be met exactly as typed and was rounded or limited. For an exact size, use Canvas Size or scale the layer.	Точный размер не получился: он округлён или ограничен. Для точного размера используйте «Размер холста» или масштаб слоя.
+	Export size must be within 1–300,000 pixels	Размер экспорта — от 1 до 300 000 пикселов
+	Scale All	Несколько размеров
+	Add a size	Добавить размер
+	Suffix	Суффикс
+	Exporting several sizes at once needs a folder, which this build can't write to; export one size at a time	Для экспорта нескольких размеров нужна папка, а здесь она недоступна; экспортируйте размеры по одному
+	Export Preset	Набор экспорта
+	Choose a folder to load	Выберите папку для загрузки
+	Color Picker (Guides)	Палитра цветов (направляющие)
+	The columns or rows, their size and gutter must fit inside the margins.	Столбцы или строки, их размер и промежутки должны помещаться внутри полей.
+	The margins must leave space inside the target.	Внутри полей должно остаться место.
+	Turn on Columns, Rows or Margin.	Включите столбцы, строки или поля.
+	The layout would make too many guides.	Получится слишком много направляющих.
+	Select an artboard or a layer inside one.	Выберите монтажную область или слой в ней.
+	Navigator Panel Options	Параметры панели «Навигатор»
+	Color Picker (Proxy Color)	Палитра цветов (цвет рамки)
+	Preset Categories	Разделы наборов
+	Blank Document Presets	Наборы пустых документов
+	Saved Presets	Сохранённые наборы
+	Document Name	Имя документа
+	Width Unit	Единицы ширины
+	Height Unit	Единицы высоты
+	Don't Color Manage	Без управления цветом
+	Advanced Options	Дополнительные параметры
+	At most 256 document presets can be saved	Можно сохранить не больше 256 наборов
+	1 bit	1 бит
+	Square Pixels	Квадратные пикселы
+	Preset Details	Сведения о наборе
+	Default Size	Размер по умолчанию
+	Password required	Нужен пароль
+	Permissions password	Пароль разрешений
+	Set Password	Задать пароль
+	Type Password	Введите пароль
+	Re-type Password	Повторите пароль
+	Show password	Показать пароль
+	Hide password	Скрыть пароль
+	Password strength	Надёжность пароля
+	Weak	Слабый
+	That password is not correct.	Пароль неверный.
+	Leave both fields empty to remove the password.	Оставьте оба поля пустыми, чтобы убрать пароль.
+	Differences from the preset	Отличия от набора
+	Save PDF	Сохранить PDF
+	New PDF Preset	Новый набор PDF
+	Marks and Bleeds	Метки и выпуск за обрез
+	Preserve editing capabilities	Сохранить возможность редактирования
+	Embed page thumbnails	Встроить миниатюры страниц
+	Optimize for fast web view	Оптимизировать для быстрого просмотра в Интернете
+	View PDF after saving	Открыть PDF после сохранения
+	Create PDF layers from layers and sublayers	Создать слои PDF из слоёв и подслоёв
+	Include non-printing layers	Включая непечатаемые слои
+	Color images	Цветные изображения
+	Grayscale images	Изображения в оттенках серого
+	Monochrome images	Монохромные изображения
+	Downsampling	Понижение разрешения
+	to	до
+	above	если выше
+	Compress text and line art	Сжимать текст и штриховую графику
+	Marks	Метки
+	All printer's marks	Все метки печати
+	Trim marks	Метки обреза
+	Registration marks	Метки совмещения
+	Color bars	Цветовые шкалы
+	Page information	Сведения о странице
+	Printer mark type	Тип меток
+	Trim mark weight	Толщина меток обреза
+	Bleeds	Выпуск за обрез
+	Use document bleed settings	Использовать выпуск за обрез из документа
+	Color conversion	Преобразование цветов
+	Document profile	Профиль документа
+	Profile inclusion	Включение профилей
+	Save Summary…	Сохранить сводку…
+	Output Intent	Метод вывода
+	Output intent profile	Профиль метода вывода
+	Output condition	Условие вывода
+	Condition identifier	Идентификатор условия
+	Registry name	Имя реестра
+	Mark as trapped	Отметить как треппированный
+	Subset fonts below	Внедрять подмножество, если использовано меньше
+	of characters used	символов
+	Convert text to outlines	Преобразовать текст в кривые
+	Overprint and Transparency Flattener	Наложение и сведение прозрачности
+	Flattener preset	Набор сведения
+	Medium Resolution	Среднее разрешение
+	Low Resolution	Низкое разрешение
+	Document open password	Пароль для открытия
+	Require a password to open the document	Требовать пароль для открытия документа
+	Open password	Пароль открытия
+	Permissions	Разрешения
+	Restrict printing, editing and other tasks	Ограничить печать, правку и другие действия
+	Printing allowed	Разрешена печать
+	Changes allowed	Разрешены изменения
+	Enable copying of text, images and other content	Разрешить копирование текста, изображений и другого содержимого
+	Enable text access for screen readers	Разрешить доступ программам чтения с экрана
+	Enable plaintext metadata	Метаданные открытым текстом
+	Encryption	Шифрование
+	None.	Нет.
+	High Quality Print	Высококачественная печать
+	Press Quality	Типографское качество
+	Smallest File Size	Минимальный размер файла
+	No downsampling	Без понижения разрешения
+	Subsample	Прореживание
+	No conversion	Без преобразования
+	Convert to destination	Преобразовать в профиль назначения
+	Convert to destination (preserve numbers)	Преобразовать в профиль назначения (сохранить номера)
+	Don't include profiles	Не включать профили
+	Include all profiles	Включить все профили
+	Include destination profile	Включить профиль назначения
+	Include tagged source profiles	Включить профили источников
+	Low resolution (150 ppi)	Низкое разрешение (150 ppi)
+	Inserting, deleting and rotating pages	Вставка, удаление и поворот страниц
+	Filling in form fields and signing	Заполнение форм и подписание
+	Commenting, filling in form fields and signing	Комментарии, заполнение форм и подписание
+	Any except extracting pages	Любые, кроме извлечения страниц
+	The open and permissions passwords must differ	Пароли открытия и разрешений должны различаться
+	Rendering preview	Идёт отрисовка просмотра
+	No pages	Нет страниц
+	No sheets	Нет листов
+	Reset Panel	Сбросить панель
+	Success	Готово
+	Note	Примечание
+	Save Color Table…	Сохранить таблицу цветов…
+	Load Color Table…	Загрузить таблицу цветов…
+	[Unnamed]	[Без имени]
+	2-Up	2 варианта
+	4-Up	4 варианта
+	New Preset	Новый набор
+	Black-White	Чёрно-белая
+	Transparency Dither	Дизеринг прозрачности
+	No Transparency Dither	Без дизеринга прозрачности
+	Transparency Amount	Степень прозрачности
+	Lossy	Потери
+	Matte color	Цвет каймы
+	Unit	Единица
+	Anti-aliasing	Сглаживание
+	Art Optimized	Для графики
+	Type Optimized	Для текста
+	Clip to Artboard	Обрезать по монтажной области
+	HTML and Images	HTML и изображения
+	Preview in Browser	Просмотр в браузере
+	Selected Slices	Выбранные фрагменты
+	Shift to Web Palette	Перевести в веб-палитру
+	Unshift Colors	Вернуть цвета
+	Lock Colors	Закрепить цвета
+	Map Colors to Transparent	Сделать цвета прозрачными
+	Delete Color	Удалить цвет
+	Color Table Menu	Меню таблицы цветов
+	Order: Unsorted	Порядок: без сортировки
+	Order: Hue	Порядок: по тону
+	Order: Luminance	Порядок: по яркости
+	Order: Popularity	Порядок: по частоте
+	Optimize to File Size…	Оптимизировать под размер файла…
+	Desired File Size (K)	Желаемый размер файла (К)
+	Start With	Начать с
+	Current Settings	Текущие настройки
+	Auto Select GIF/JPEG	Автовыбор GIF/JPEG
+	Each Slice	Каждый фрагмент
+	Current Slice	Текущий фрагмент
+	Width unit	Единица ширины
+	Height unit	Единица высоты
+	Resolution unit	Единица разрешения
+	Resample method	Способ ресамплинга
+	Image Size options	Параметры размера изображения
+	Scale Styles	Масштабировать стили
+	Anchor	Расположение
+	Canvas extension color	Цвет расширения холста
+	Turn on Resample to change the number of pixels.	Чтобы изменить число пикселов, включите «Ресамплинг».
+	Watermark text	Текст водяного знака
+	Inset X	Отступ X
+	Inset Y	Отступ Y
+	No file picker is available here.	Окно выбора файлов здесь недоступно.
+	No history	История пуста
+	Delete Current State	Удалить текущее состояние
+	Create New Snapshot	Создать снимок
+	Create New Document from Current State	Создать документ из текущего состояния
+	History Brush Source	Источник архивной кисти
+	Set {row} as History Brush Source	Сделать «{row}» источником архивной кисти
+	Skip Tour	Пропустить
+	Search settings	Найти настройку
+	Clear search	Очистить поиск
+	Prev	Назад
+	Grid View	Сетка
+	Thumbnail size	Размер миниатюр
+	Preset actions	Действия с набором
+	Preset menu	Меню набора
+	No presets	Наборов нет
+	No presets match	Подходящих наборов нет
+	the file was not found	файл не найден
+	access was denied	доступ запрещён
+	this is not available here	здесь это недоступно
+	the file system reported an error	ошибка файловой системы
+	Mixed	Разные
+	A preset with this name already exists.	Набор с таким именем уже есть.
+	This name can't be used.	Это имя использовать нельзя.
+	Manage presets	Управление наборами
+	Save as New Preset…	Сохранить как новый набор…
+	Document Tabs	Вкладки документов
+	Files you open show here.	Здесь появятся открытые файлы.
+	Last Opened	Последнее открытие
+	Created	Создан
+	Pinned Folders	Закреплённые папки
+	Pin the folders you open often.	Закрепите папки, которые часто открываете.
+	Looking for files…	Поиск файлов…
+	Folder unavailable	Папка недоступна
+	No files	Файлов нет
+	Show more	Показать больше
+	Show less	Показать меньше
+	Unpin	Открепить
+	Pin Folder…	Закрепить папку…
+	Recent file	Недавний файл
+	Pinned folder	Закреплённая папка
+	Title Bar	Строка заголовка
+	Show the whole path	Показывать путь целиком
+	Unrated	Без оценки
+	Empty	Пусто
+	No errors	Ошибок нет
+	No events.	Событий нет.
+	All Events	Все события
+	Warnings and Errors	Предупреждения и ошибки
+	Errors Only	Только ошибки
+	Undo History	История отмены
+	Clipped to the layer below	Обтравлен по нижнему слою
+	Visibility {row}	Видимость: {row}
+	Lock {row}	Закрепить: {row}
+	Expand {row}	Развернуть: {row}
+	Collapse {row}	Свернуть: {row}
+	Expand (Alt-click: all groups)	Развернуть (с Alt — все группы)
+	Collapse (Alt-click: all groups)	Свернуть (с Alt — все группы)
+	More ({row})	Ещё ({row})
+	remove, delete, erase, clear	удалить, стереть, очистить, remove, delete, erase, clear
+	background, bg	фон, background, bg
+	image, picture, photo, img, bitmap	изображение, картинка, фото, image, picture, photo
+	text, type	текст, надпись, text, type
+	reflect, flip	отразить, зеркально, reflect, flip
+	unite, combine	объединить, соединить, unite, combine
+	trace, vectorize	трассировка, векторизация, trace, vectorize
+	color, colour	цвет, color, colour
+	grayscale, greyscale	оттенки серого, чёрно-белое, grayscale, greyscale
+	center, centre	центр, середина, center, centre
+	duplicate, clone	дублировать, копия, duplicate, clone
+	zoom, magnify	масштаб, увеличить, zoom, magnify
+	rotate, turn, spin	повернуть, вращать, rotate, turn, spin
+	scale, resize	размер, масштабировать, scale, resize
+	opacity, transparency	непрозрачность, прозрачность, opacity, transparency
+	font, typeface	шрифт, гарнитура, font, typeface
+	preferences, settings, prefs	настройки, установки, параметры, preferences, settings
+	artboard, canvas	монтажная область, холст, artboard, canvas
+	swatch, palette	образец, палитра, swatch, palette
+	eyedropper, dropper	пипетка, eyedropper, dropper
+	Menu	Меню
+	Menu bar	Строка меню
+	Move Panel To	Переместить панель в
+	Auto-Collapse Iconic Panels	Сворачивать развёрнутые значки автоматически
+	Collapse to Icons	Свернуть в значки
+	Expand Panels	Развернуть панели
+	Maximize Frame	Развернуть кадр
+	The app	Программа
+	Some preferences were reset	Некоторые настройки сброшены
+	No matches	Совпадений нет
+	Pick a date	Выберите дату
+	Year	Год
+	Month	Месяц
+	Day	День
+	Today	Сегодня
+	Search icons	Найти значок
+	No icons match your search.	Подходящих значков нет.
+	Top left	Сверху слева
+	Top right	Сверху справа
+	Bottom left	Снизу слева
+	Bottom right	Снизу справа
+	Reset Columns	Сбросить столбцы
+	Filter fields	Фильтр полей
+	No metadata found	Метаданных нет
+	No fields match	Подходящих полей нет
+	Show {row}	Показать: {row}
+	More tabs	Другие вкладки
+	Alt text	Замещающий текст
+	Mark as decorative	Отметить как декоративное
+	Several descriptions	Несколько описаний
+	Make all settings the same	Сделать все настройки одинаковыми
+	Slider	Ползунок
+	Preview failed	Просмотр не удался
+	Smaller Thumbnails	Миниатюры меньше
+	Larger Thumbnails	Миниатюры крупнее
+	Hand (Hold)	Рука (удерживать)
+	Zoom In (Hold)	Увеличить (удерживать)
+	Zoom Out (Hold)	Уменьшить (удерживать)
+	Rotate View (Hold)	Повернуть вид (удерживать)
+	Opacity 1	Непрозрачность 1
+	Opacity 2	Непрозрачность 2
+	Opacity 3	Непрозрачность 3
+	Opacity 4	Непрозрачность 4
+	Opacity 5	Непрозрачность 5
+	Opacity 6	Непрозрачность 6
+	Opacity 7	Непрозрачность 7
+	Opacity 8	Непрозрачность 8
+	Opacity 9	Непрозрачность 9
+	Opacity 0	Непрозрачность 0
+	Flow or Fill 1	Нажим или заливка 1
+	Flow or Fill 2	Нажим или заливка 2
+	Flow or Fill 3	Нажим или заливка 3
+	Flow or Fill 4	Нажим или заливка 4
+	Flow or Fill 5	Нажим или заливка 5
+	Flow or Fill 6	Нажим или заливка 6
+	Flow or Fill 7	Нажим или заливка 7
+	Flow or Fill 8	Нажим или заливка 8
+	Flow or Fill 9	Нажим или заливка 9
+	Flow or Fill 0	Нажим или заливка 0
+	Fit on Screen	По размеру экрана
+	Fill Screen	Заполнить экран
+	Print Size	Размер при печати
+	Fit Artboard on Screen	Монтажная область по экрану
+	Fit Layer(s) on Screen	Слой (слои) по экрану
+	Rotate View Clockwise	Повернуть вид по часовой стрелке
+	Rotate View Counterclockwise	Повернуть вид против часовой стрелки
+	Reset Rotation	Сбросить поворот
+	New Guide…	Новая направляющая…
+	Delete Guide	Удалить направляющую
+	Unlock Guides	Разблокировать направляющие
+	Resize Column…	Ширина столбца…
+	Move Column Left	Столбец левее
+	Move Column Right	Столбец правее
+	Show or Hide Panels	Показать или скрыть панели
+	Show or Hide Panels Except Tools	Показать или скрыть панели, кроме инструментов
+	Next Pane	Следующая область
+	Previous Pane	Предыдущая область
+	Focus Menu Bar	Перейти в строку меню
+	Next Tool Window	Следующее окно инструментов
+	Previous Tool Window	Предыдущее окно инструментов
+	Quit	Выход
+	Tile All Vertically	Все окна по вертикали
+	Tile All Horizontally	Все окна по горизонтали
+	Consolidate All to Tabs	Объединить всё во вкладки
+	Float in Window	Отдельное окно
+	Float All in Windows	Все окна отдельно
+	New Window for Document	Новое окно документа
+	Match Zoom	Согласовать масштаб
+	Match Location	Согласовать положение
+	Match Rotation	Согласовать поворот
+	Match All	Согласовать всё
+	Float Tab Group	Открепить группу вкладок
+	Move Panel To…	Переместить панель…
+	Move Group To…	Переместить группу…
+	Close Other Panels in Group	Закрыть остальные панели группы
+	Close Tab Group	Закрыть группу вкладок
+	Move Group Up	Переместить группу вверх
+	Move Group Down	Переместить группу вниз
+	Reset Workspace	Сбросить рабочую среду
+	Delete Workspace…	Удалить рабочую среду…
+	Lock Workspace	Заблокировать рабочую среду
+	Save Workspace Changes	Сохранить изменения рабочей среды
+	Edit Workspaces…	Изменить рабочие среды…
+	Hide Section	Скрыть раздел
+	Fold Section	Свернуть раздел
+	Unfold Section	Развернуть раздел
+	Pin Section	Закрепить раздел
+	Unpin Section	Открепить раздел
+	Move Section Up	Переместить раздел вверх
+	Move Section Down	Переместить раздел вниз
+	Reset Sections	Сбросить разделы
+	Dissolve	Растворение
+	Behind	Сзади
+	Pass Through	Пропустить
+	Linear Dodge	Линейный осветлитель
+	Next Blend Mode	Следующий режим наложения
+	Previous Blend Mode	Предыдущий режим наложения
+	Move to Start	В начало
+	Move to End	В конец
+	Move to Top	Вверх
+	Move to Bottom	Вниз
+	Back	Назад
+	New Group…	Новая группа…
+	Replace…	Заменить…
+	Show Folder	Показать папку
+	Standard Screen Mode	Стандартный режим экрана
+	Full Screen Mode With Menu Bar	Весь экран с панелью меню
+	Focus Screen Mode	Режим без лишнего
+	Immersive Screen Mode	Полный экран без панелей
+	Cycle Screen Mode	Переключить режим экрана
+	Cycle Screen Mode Backwards	Предыдущий режим экрана
+	Remove from Recent	Удалить из недавних
+	Align Left Edges	Выровнять по левому краю
+	Align Horizontal Centers	Выровнять по центру по горизонтали
+	Align Right Edges	Выровнять по правому краю
+	Align Top Edges	Выровнять по верхнему краю
+	Align Vertical Centers	Выровнять по центру по вертикали
+	Align Bottom Edges	Выровнять по нижнему краю
+	Distribute Top Edges	Распределить по верхним краям
+	Distribute Vertical Centers	Распределить по центрам по вертикали
+	Distribute Bottom Edges	Распределить по нижним краям
+	Distribute Left Edges	Распределить по левым краям
+	Distribute Horizontal Centers	Распределить по центрам по горизонтали
+	Distribute Right Edges	Распределить по правым краям
+	Distribute Horizontally	Распределить по горизонтали
+	Distribute Vertically	Распределить по вертикали
+	Commit	Применить
+	Segment	Сегмент
+	Show Tints/Shades	Показать оттенки/тени
+	Show Warm/Cool	Показать тёплые/холодные
+	Show Vivid/Muted	Показать яркие/приглушённые
+	Save Colors as Swatches	Сохранить цвета как образцы
+	Color Guide Options…	Параметры цветового гида…
+	Hue Cube	Куб цветового тона
+	Brightness Cube	Куб яркости
+	Color Wheel	Цветовой круг
+	Grayscale Slider	Ползунок градаций серого
+	RGB Sliders	Ползунки RGB
+	HSB Sliders	Ползунки HSB
+	CMYK Sliders	Ползунки CMYK
+	Lab Sliders	Ползунки Lab
+	Web Color Sliders	Ползунки web-цветов
+	Copy Color as HTML	Копировать цвет как HTML
+	Copy Color's Hex Code	Копировать шестнадцатеричный код цвета
+	RGB Spectrum	Спектр RGB
+	CMYK Spectrum	Спектр CMYK
+	Grayscale Ramp	Шкала градаций серого
+	Current Colors	Текущие цвета
+	Make Ramp Web Safe	Сделать шкалу безопасной для web
+	Hide Options	Скрыть параметры
+	Show Recent Colors	Показывать недавние цвета
+	Complement	Дополнительный
+	Create New Swatch…	Создать новый образец…
+	Show Options	Показать параметры
+	New Color Sampler…	Новая проба цвета…
+	Delete Color Sampler	Удалить пробу цвета
+	Clear All Color Samplers	Удалить все пробы цвета
+	New Swatch Group…	Новая группа образцов…
+	Import Swatches…	Импортировать образцы…
+	Replace Swatches…	Заменить образцы…
+	Export Swatches…	Экспортировать образцы…
+	Export Swatches as ACT…	Экспортировать образцы в ACT…
+	Export Swatches for Exchange…	Экспортировать образцы для обмена…
+	Reset Swatches	Восстановить образцы
+	Signed in	Вход выполнен
+	Signed out	Вход не выполнен
+	Connecting to your cloud account…	Подключение к облаку…
+	No cloud account is linked yet.	Облако ещё не подключено.
+	Link a cloud account	Подключить облако
+	Starting…	Запуск…
+	Finish linking in your browser.	Завершите подключение в браузере.
+	Waiting for your browser…	Ждём браузер…
+	Open in browser	Открыть в браузере
+	Copy link	Копировать ссылку
+	Work together	Совместная работа
+	Open a conversation about this document	Открыть обсуждение этого документа
+	More options	Другие параметры
+	Loading…	Загрузка…
+	Shared with me	Доступные мне
+	Shared with you	Доступные вам
+	Save to the cloud	Сохранить в облако
+	This cloud account cannot detect a save that would overwrite somebody else's changes.	Это облако не заметит, если сохранение затрёт чужие изменения.
+	Your own changes are still open here. Reloading replaces them with the stored copy.	Здесь открыты ваши изменения. При перезагрузке их заменит сохранённая копия.
+	Reload from the cloud	Загрузить из облака заново
+	Open chat	Открыть чат
+	Cloud storage	Облачное хранилище
+	Show Alternates	Показать варианты
+	About {app}	О программе {app}
+	Hide {app}	Скрыть {app}
+	Quit {app}	Выйти из {app}
+	New Set…	Новый набор…
+	Summarize…	Сводка…
+	Let AI agents such as Claude, Cursor or LM Studio use the Craft apps through MCP.	Разрешить ИИ-агентам управлять программами через MCP.
+	Choose AI models and services for AI tools such as Generative Fill.	Выбор моделей для инструментов с ИИ.
+	Add a sticky note	Добавить стикер
+	Add a text box	Добавить текстовое поле
+	Add a callout	Добавить выноску
+	Attach file	Прикрепить файл
+	Highlight	Света
+	Freehand-Highlight	Выделение от руки
+	Squiggly underline	Волнистое подчеркивание
+	Insert text	Вставить текст
+	Replace text	Заменить текст
+	Connected lines	Соединённые линии
+	Cloud	Облако
+	New Annotation...	Новая заметка…
+	Cursor chat	Чат у курсора
+	Stop following	Не следить
+	Reset Section	Сбросить раздел
+	% of all commits	% всех коммитов
+	(Custom)	(Настраиваемая)
+	(none)	(нет)
+	1 file	1 файл
+	16 bit	16 бит
+	24 bit	24 бита
+	24 bits/pixel	24 бит/пиксел
+	32 bit	32 бита
+	32 bits/pixel	32 бит/пиксел
+	8 bit	8 бит
+	About	О программе
+	Absolute	Абсолютно
+	Absolute Colorimetric	Абсолютный колориметрический
+	Accented Edges	Акцент на краях
+	Accessibility	Специальные возможности
+	Accurate	Точный
+	Actions	Действия
+	Activate Panel	Активировать панель
+	Active	Активна
+	Actual Size	Реальный размер
+	Adaptive	Адаптивный
+	Add	Добавить
+	Add a comment	Добавить комментарий
+	Add Guide	Добавить направляющую
+	Add to Dictionary	Добавить в словарь
+	Add to favorites	Добавить в избранное
+	Add to Swatches	Добавить в образцы
+	Adjust	Настройка
+	Adjustments	Коррекция
+	Advanced	Дополнительно
+	Align	Выровнять
+	Align center	Выровнять по центру
+	Align Left	По левому краю
+	Align left	Выровнять по левому краю
+	Align Right	По правому краю
+	Align right	Выровнять по правому краю
+	Align Text	Выравнивание текста
+	Align to Selection	Выровнять по выделению
+	Alignment	Выравнивание
+	Alignment:	Выравнивание:
+	All	Все
+	All Caps	Все прописные
+	All Categories	Все категории
+	All files	Все файлы
+	All Layers	Все слои
+	All pages	Все страницы
+	All Slices	Все фрагменты
+	Alpha	Альфа
+	Alt	Alt
+	Always	Всегда
+	Amount	Количество
+	Amount:	Количество:
+	Angle	Угол
+	Angle:	Угол:
+	Angular	Угловой
+	Animation	Анимация
+	Animation effects	Эффекты анимации
+	Anti-Alias	Сглаживание
+	Anti-alias	Сглаживание
+	Any	Любое
+	Appearance	Внешний вид
+theme	Appearance	Оформление
+	Appearance Settings…	Настройки оформления…
+	Application	Приложение
+	Apply	Применить
+	Apply Character Style	Применить стиль символа
+	Apply Data Set	Применить набор данных
+	Apply to:	Применить к:
+	Arc	Дуга
+	Area	Площадь
+	Arrange	Упорядочить
+	Arrow	Стрелка
+	Arrows	Стрелки
+	Artboard	Монтажная область
+	Artboards	Монтажные области
+	ArtCraft	ArtCraft
+	ArtCraft Website	Веб-сайт ArtCraft
+	ArtCraft website	Веб-сайт ArtCraft
+	Artistic	Художественные
+	Ascending	По возрастанию
+	Aspect Ratio	Соотношение сторон
+	Assign	Назначить
+	Assign Profile…	Назначить профиль…
+	Audio	Аудио
+	Author	Автор
+	Author:	Автор:
+	Auto	Авто
+	Auto ({percent}%)	Авто ({percent}%)
+	Auto Color	Автоцвет
+	Automate	Автоматизация
+	Automatic	Автоматически
+	Automatically	Автоматически
+	Available	Доступно
+	Average	Усреднить
+	Background	Фон
+	Background Color	Цвет фона
+	Background Contents	Содержимое фона
+	Backspace	Backspace
+	Balance	Баланс
+	Bar	Черта
+	Baseline	Базовая линия
+	Baseline Shift	Смещение базовой линии
+	Basic	Базовый
+	Basic Latin	Основная латиница
+	Batch	Пакет
+	Batch…	Пакетная обработка…
+	Bend:	Изгиб:
+	Bicubic	Бикубическая
+	Binary assets added	Добавлены двоичные ресурсы
+	Binary assets removed	Удалённые бинарные ресурсы
+	Bitmap	Растровое изображение
+	Black	Чёрный
+	Black & White	Чёрно-белое
+	Black and white	Чёрно-белый
+	Black Intensity	Интенсивность чёрного
+	Blacks	Чёрный
+	Blend Mode	Режим наложения
+	Blending Mode	Режим наложения
+	Block	Квадрат
+	Blocks	Блоки
+	Blue	Синий
+	Blur	Размытие
+	Blur Angle	Угол размытия
+	Bold	Полужирный
+	Border	Граница
+	Border Thickness	Толщина границ
+	Borders	Границы
+	Both	Оба
+	Both sides	С обеих сторон
+	Bottom	Снизу
+	Bottom Left	Снизу слева
+	Bottom Right	Снизу справа
+	Bottom:	Снизу:
+	Break Link	Разорвать связь
+	Brick	Кирпич
+	Brightness	Яркость
+	Bring Forward	Переместить вперёд
+	Bring to Front	На передний план
+	Brown	Коричневый
+	Browse	Обзор
+	Browse…	Обзор…
+	Brush Size	Размер кисти
+	Brush Strokes	Мазки кисти
+	Brushes	Кисти
+	Bulge	Выпуклость
+	Bullet	Маркер
+	Burlap	Мешковина
+	Calculate	Вычислить
+	Cancel	Отмена
+	Canvas	Холст
+	Caption	Подпись
+	Cascade	Каскад
+	Case Sensitive	С учётом регистра
+	Category	Категория
+	Category:	Категория:
+	Cell Size	Размер ячейки
+	Center	По центру
+	Center X	Центр X
+	Center Y	Центр Y
+	Centered	По центру
+	Centimeters	Сантиметры
+	Chamfer	Фаска
+	Change	Изменить
+	Change All	Изменить все
+	Change Case	Изменить регистр
+	Change Panel Layout	Изменить расположение панелей
+	Channel	Канал
+	Channel Mixer	Микширование каналов
+	Channels	Каналы
+	Character	Символ
+	Character Styles	Стили символов
+	Characters	Знаки
+	Check for Updates	Проверить обновления
+	Check for updates	Проверить обновления
+	Check Spelling…	Проверить орфографию…
+	Checkerboard	Шахматная доска
+	Choose…	Выбрать…
+	Circle	Круг
+	City	Город
+	Clarity	Чёткость
+	Classic	Классический
+	Clear	Очистить
+	Clear All	Очистить всё
+	Clear Guides	Удалить направляющие
+	Clear History	Очистить историю
+	Clear Recent Files	Очистить список недавних файлов
+	Clipboard	Буфер обмена
+	Clipping Mask	Маска обрезки
+	Clone	Клонировать
+	Close	Закрыть
+	Close (Esc)	Закрыть (Esc)
+	Close All	Закрыть все
+	Close Panel	Закрыть панель
+	Cmd	Cmd
+	CMYK Color	Цвет CMYK
+	CMYK:	CMYK:
+	Coarse Dots	Крупные точки
+	Collapse	Свернуть
+	Collate	Разобрать по копиям
+	Color	Цвет
+	Color Balance	Цветовой баланс
+	Color Burn	Затемнение основы
+	Color Dodge	Осветление основы
+	Color Management	Управление цветом
+	Color Mode	Цветовой режим
+	Color Picker	Палитра цветов
+	Color Settings	Настройки цвета
+	Color Settings…	Настройки цвета…
+	Color Space	Цветовое пространство
+	Color Swatches	Цветовые образцы
+	Color Table	Цветовая таблица
+	Color:	Цвет:
+	Colorize	Тонировать
+	Colors	Цвета
+	Colors:	Цвета:
+	Color…	Цвет…
+	Colour	Цвет
+	Column width	Ширина колонки
+	Columns	Столбцы
+	Columns:	Столбцы:
+	Combine	Объединить
+	Command	Команда
+	Commands:	Команды:
+	Comment	Комментарий
+	Comments	Комментарии
+	Commits	Коммиты
+	Community	Сообщество
+	Company	Организация
+	Compare	Сравнить
+	Comparison	Сравнение
+	Compatibility	Совместимость
+	Composite	Составной
+	Compression	Сжатие
+	Cone	Конус
+	Contains	Содержит
+	Continue	Продолжить
+	Contrast	Контраст
+	Contributors	Участники
+	Convert	Преобразовать
+	Convert to Shape	Преобразовать в фигуру
+	Convert to sRGB	Преобразовать в sRGB
+	Copies	Копии
+	Copies:	Копии:
+	Copy	Копировать
+	Copyright	Copyright
+	Copyrighted	Охраняется авторским правом
+	Corner	Угол
+	Corners	Углы
+	Correction	Коррекция
+	Couldn't open {name}: {e}	Не удалось открыть {name}: {e}
+@msg	Couldn't open {name}: {e}	Не удалось открыть {name}: {e}
+	Country	Страна
+	Crack Brightness	Яркость трещин
+	Crack Depth	Глубина трещин
+	Crack Spacing	Интервал трещин
+	Create	Создать
+	Create Clipping Mask	Создать маску обрезки
+	Crop	Обрезать
+	Cross	Крестик
+	Crosshatch	Перекрёстная штриховка
+	Crystallize	Кристаллизация
+	Crystallize…	Кристаллизация…
+	Ctrl	Ctrl
+	Current	Текущий
+	Current page	Текущая страница
+	Current Time	Текущее время
+	Curvature	Кривизна
+	Curve	Кривая
+	Curves	Кривые
+	Curves…	Кривые…
+	Custom	Другая
+	Customize…	Настроить…
+	Cut	Вырезать
+	Cyan	Голубой
+	Dark	Тёмная
+	Dark Gray	Тёмно-серый
+	Dark gray	Тёмно-серая
+	Dark Strokes	Тёмные мазки
+	Dark Theme	Тёмная тема
+	Darken	Замена тёмным
+	Darkness	Затемнение
+	Dashed	Штриховой
+	Data	Данные
+	Data Sets	Наборы данных
+	Date	Дата
+	Date and Time	Дата и время
+	Date Created	Дата создания
+	Date format	Формат даты
+	Dates	Даты
+	De-Interlace	Устранение чересстрочности
+	Decrease Font Size	Уменьшить размер шрифта
+	Default	По умолчанию
+	Delete	Удалить
+	Delete Brush	Удалить кисть
+	Delete Group	Удалить группу
+	Delete Layer	Удалить слой
+	Delete Mask	Удалить маску
+	Delete Style	Удалить стиль
+	Delete Workspace	Удалить рабочую среду
+	Deleted	Удалено
+	Delete…	Удалить…
+	Depth	Глубина
+	Desaturate	Обесцветить
+	Descending	По убыванию
+	Description	Описание
+	Description:	Описание:
+	Deselect	Отменить выделение
+	Deselect All	Снять выделение со всего
+	Destination	Назначение
+	Destination:	Назначение:
+	Details	Подробности
+	Diagonal	Диагональная
+	Diameter	Диаметр
+	Diameter:	Диаметр:
+	Diamond	Ромб
+	Difference	Разница
+	Diffuse Glow	Рассеянное свечение
+	Diffusion	Диффузионный
+	Digits	Цифры
+	Dimensions	Размеры
+	Direct Selection Tool	Инструмент «Прямое выделение»
+	Direction	Направление
+	Direction Balance	Баланс направления
+	Direction:	Направление:
+	Discard	Отменить
+	Discord	Discord
+	Discretionary Ligatures	Дискреционные лигатуры
+	Dismiss	Закрыть
+	Display	Отображение
+	Display name	Отображаемое имя
+	Distance	Расстояние
+	Distort	Искажение
+	Distortion	Искажение
+	Distribute	Распределить
+	Divide	Разделить
+	Dock Panel	Прикрепить панель
+	Document	Документ
+	Document Title	Название документа
+	Documents	Документы
+	Don't Save	Не сохранять
+	Done	Готово
+	Dot	Точка
+	Dots	Точки
+	Dotted	Пунктирная
+	Double-click	Двойной щелчок
+	Down	Вниз
+	Download	Скачать
+	Draft	Черновое
+	Draw	Рисование
+	Drop Shadow	Тень
+	Drop Shadow…	Тень…
+	Duplicate	Дублировать
+	Duplicate Layer	Дублировать слой
+	Duplicate…	Дублировать…
+	Duplication	Дублированием
+	Duration	Длительность
+	Dutch	Нидерландский
+	Dynamic	Динамический
+	Dynamics	Динамика
+	Edge	Край
+	Edge Brightness	Яркость края
+	Edge Intensity	Интенсивность краёв
+	Edge Only	Только края
+	Edge Simplicity	Простота краёв
+	Edge Thickness	Толщина краёв
+	Edge Width	Ширина края
+	Edit	Редактирование
+	Edit Contents	Редактировать содержимое
+	Edit Original	Редактировать оригинал
+	Edit Toolbar	Редактировать панель инструментов
+	Editing	Редактирование
+	Edit…	Изменить…
+	Effect	Эффект
+	Effects	Эффекты
+	Elevation	Уровень
+	Eliminate	Удалить
+	Ellipse	Эллипс
+	Ellipse Tool	Инструмент «Эллипс»
+	Ellipsis	Многоточие
+	Em Dash	Длинное тире
+	Em Space	Круглая шпация
+	Embed	Внедрить
+	Emboss	Приподнятый
+	En Dash	Среднее тире
+	En Space	Полукруглая шпация
+	Enable	Включить
+	Endpoint	Конечная точка
+	Enlarged	Укрупнённое
+	Enter	Enter
+	Entire Font	Весь шрифт
+	Envelope DL	Конверт DL
+	Erase	Стереть
+	Eraser	Ластик
+	Eraser Tool	Инструмент «Ластик»
+	Error	Ошибка
+	Even Fields	Чётные поля
+	Even pages only	Только чётные страницы
+	Exact	Точно
+	Example: {sample}	Пример: {sample}
+	Exclusion	Исключение
+	Exit	Выйти
+	Expand	Развернуть
+	Export	Экспорт
+	Export As	Экспортировать как
+	Export As…	Экспортировать как…
+	Export Options	Параметры экспорта
+	Export PDF	Экспортировать PDF
+	Export to	Экспортировать в
+	Exported to {path}	Экспортировано в {path}
+	Exported {path}	Экспортировано: {path}
+	Export…	Экспортировать…
+	Exposure	Экспозиция
+	Expression	Выражение
+	Extract	Извлечь
+	Eyedropper	Пипетка
+	Eyedropper Tool	Инструмент «Пипетка»
+	Faded Film	Выцветшая плёнка
+	Fast	Быстро
+	Favorites	Избранное
+	Feather	Растушёвка
+	Field	Поле
+	Field properties	Свойства поля
+	Fields	Поля
+	Fields:	Поля:
+	File	Файл
+	File Format	Формат файла
+	File Handling	Работа с файлами
+	File Info…	Сведения о файле…
+	File Name	Имя файла
+	File Size	Размер файла
+@id	file.close	Закрыть
+	Files	Файлы
+	Fill	Заливка
+	Fill:	Заливка:
+	Filter	Фильтр
+	Find	Найти
+	Find and Replace	Найти и заменить
+	Find Next	Найти далее
+	Find:	Найти:
+	Find…	Найти…
+	Fine Dots	Мелкие точки
+	Finish	Завершение
+	First	Первый
+	First commit	Первый коммит
+	Fit	По размеру
+	Fit in View	Вписать в вид
+	Fixed	Фиксированный
+	Flash	Вспышка
+	Flatten	Объединить
+	Flip	Отразить
+	Flip Horizontal	Отразить слева направо
+	Flip Vertical	Отразить сверху вниз
+	Focus	Фокус
+	Folder	Папка
+	Font	Шрифт
+	Font Size	Размер шрифта
+	Font size	Размер шрифта
+	Font Size:	Кегль:
+	Font:	Шрифт:
+	Fonts	Шрифты
+	Format	Формат
+	Format:	Формат:
+	Fractions	Дроби
+	Free	Свободный
+	Free Transform	Свободное трансформирование
+	French	Французский
+	Frequency	Частота
+	From	С
+	Frosted	Матовое
+	Full	Полная
+	Full Screen	Во весь экран
+	Full Screen Mode	Полноэкранный режим
+	Functions	Функции
+	Gamma	Гамма
+	Gamma Correction	Гамма-коррекция
+	Gamut Warning	Предупреждение о цветовом охвате
+	Gaussian Blur	Размытие по Гауссу
+	Gaussian Blur…	Размытие по Гауссу…
+	General	Общие
+	General…	Общие…
+	Generate	Генерировать
+	Geometry	Геометрия
+	German	Немецкий
+	GitHub	GitHub
+	Glass	Стекло
+	Global	Глобальный
+	Glow	Свечение
+	Glow Brightness	Яркость свечения
+	Glow Size	Размер свечения
+	Glyphs	Глифы
+	Good	Хорошее
+	Gradient	Градиент
+	Gradient Tool	Инструмент «Градиент»
+	Gradients	Градиенты
+	Grain	Зерно
+	Grain Type	Тип зерна
+	Graininess	Зернистость
+	Grainy Dots	Зернистые точки
+	Graphic	Графический объект
+	Graphics	Графика
+	Gray	Серый
+	Gray Gamma 2.2	Серый гамма 2.2
+	Grayscale	Оттенки серого
+	Green	Зелёный
+	Grid	Сетка
+	Grid Size:	Размер сетки:
+	Grid view	Вид сеткой
+	Gridline every	Линия сетки каждые
+	Group	Сгруппировать
+	Group with	Сгруппировать с
+	Groups	Группы
+	Grout Width	Ширина швов
+	Guides	Направляющие
+	Halftone Pattern	Полутоновый узор
+	Hand	Рука
+	Hand Tool	Инструмент «Рука»
+	Hard	Строгий
+	Hard Light	Жёсткий свет
+	Hard Mix	Жёсткое смешивание
+	Headings	Заголовки
+	Heart	Сердце
+	Height	Высота
+	Height:	Высота:
+	Help	Справка
+	Hexagon	Шестиугольник
+	Hidden	Скрытые
+	Hidden text	Скрытый текст
+	Hide	Скрыть
+	Hide All	Скрыть все
+	Hide Grid	Скрыть сетку
+	Hide Others	Скрыть остальные
+	High	Высокая
+	High Pass	Фильтр высоких частот
+	High Resolution	Высокое разрешение
+	High resolution	Высокое разрешение
+	Highlight Area	Область светов
+	Highlights	Света
+	Hindi	Хинди
+	Histogram	Гистограмма
+	History	История
+	Hollow	Полый
+	Home	Главная
+	Horizontal	Горизонтально
+	Horizontal scale	Горизонтальный масштаб
+	Horizontally	По горизонтали
+	Hue	Оттенок
+	Hue Shift	Сдвиг тона
+	Hue/Saturation…	Оттенок/насыщенность…
+	Hyphenation	Расстановка переносов
+	Icon	Значок
+	Ignore	Игнорировать
+	Ignore All	Пропустить все
+	Image	Изображение
+	Image Size	Размер изображения
+	Images	Изображения
+	Import	Импорт
+	Import…	Импорт…
+	Inches	Дюймы
+	Increase Font Size	Увеличить размер шрифта
+	Index	Предметный указатель
+	Inflate	Раздувание
+	Info	Информация
+	Inner Glow…	Внутреннее свечение…
+	Input:	Вход:
+	Insert	Вставка
+	Inside	Внутри
+	Inspect Document	Проверить документ
+	Install Plug-in	Установить модуль
+	Install Plug-in…	Установить модуль…
+	Intensity	Интенсивность
+	Interface	Интерфейс
+	Interface Language	Язык интерфейса
+	Interface language	Язык интерфейса
+	Interface Theme	Тема интерфейса
+	Interlaced	Чересстрочный
+	Interpolation	Интерполяцией
+	Intersect	Пересечение
+	Intersection	Пересечение
+	Invert	Инверсия
+	Invert Mask	Инвертировать маску
+	Isolate	Изолировать
+	Italian	Итальянский
+	Italic	Курсив
+	Japanese	Японский
+	Join	Соединить
+	Join our Discord	Присоединяйтесь к нашему Discord
+	Join the ArtCraft Discord	Присоединяйтесь к Discord ArtCraft
+	Join the ArtCraft Discord…	Discord сообщества ArtCraft…
+	Join us on Discord	Мы в Discord
+	just now	только что
+	Justification	Выключка
+	Justify	По ширине
+	Keep:	Сохранять:
+	Kerning	Кернинг
+	Keyboard Shortcuts	Комбинации клавиш
+	Keyboard Shortcuts…	Сочетания клавиш…
+	Keywords	Ключевые слова
+	Kind	Тип
+	Korean	Корейский
+	Lab	Lab
+	Label	Метка
+	Labels	Наклейки
+	Landscape	Альбомная
+	Language	Язык
+	Language Options	Параметры языка
+@id	language.name	Русский
+	Language:	Язык:
+	Large	Большой
+	Lasso	Лассо
+	Lasso Tool	Инструмент «Лассо»
+	Last	Последний
+	Last commit	Последний коммит
+	Later	Позже
+	Layer	Слой
+	Layers	Слои
+	Layout	Макет
+	Layout:	Макет:
+	Leading	Интерлиньяж
+	Left	Слева
+	Left Diagonal	Диагональ влево
+	Left to Right	Слева направо
+	Left:	Слева:
+	Legal	Legal
+	Length	Длина
+	Length:	Длина:
+	Lens Flare	Блик объектива
+	Less	Меньше
+	Letter	Letter
+	Level	Уровень
+	Level 1	Уровень 1
+	Level 2	Уровень 2
+	Level 3	Уровень 3
+	Level 4	Уровень 4
+	Levels	Уровни
+	Levels…	Уровни…
+	Libraries	Библиотеки
+	Library	Библиотека
+	Light	Светлая
+	Light Blue	Голубой
+	Light Direction	Направление света
+	Light Gray	Светло-серый
+	Light gray	Светло-серая
+	Light Intensity	Интенсивность света
+	Light Theme	Светлая тема
+	Light Type	Тип источника света
+	Lighten	Замена светлым
+	Lighter Color	Замена светлым
+	Lighting	Освещение
+	Lighting Effects	Эффекты освещения
+	Lightness	Светлота
+	Line	Линия
+	Line delta	Разница строк
+	Line spacing	Межстрочный интервал
+	Linear	Линейный
+	Linear Burn	Линейный затемнитель
+	Linear Gradient	Линейный градиент
+	Linear Light	Линейный свет
+	Lines	Линии
+	Lines +/−	Строки +/−
+	Lines added	Добавлено строк
+	Lines deleted	Удалено строк
+	Link	Ссылка
+	Links	Связи
+	List	Список
+	List View	Список
+	List view	Вид списком
+	Location	Расположение
+	Location:	Расположение:
+	Lock	Заблокировать
+	Lock Guides	Заблокировать направляющие
+	Lock Slices	Заблокировать фрагменты
+	Locked	Заблокированные
+	Long Lines	Длинные линии
+	Long Strokes	Длинные штрихи
+	Low	Низкая
+	lowercase	строчные
+	Luminance	Яркость
+	Luminosity	Яркость
+	Magenta	Пурпурный
+	Magic Wand Tool	Инструмент «Волшебная палочка»
+	Magnification	Масштаб
+	Margins	Поля
+	Mask	Маска
+	Masks	Маски
+	Matte	Мат
+	Maximize	Развернуть
+	Maximum	Максимум
+	Measure	Измерить
+	Median	Медиана
+	Medium	Средняя
+	Medium Dots	Средние точки
+	Medium Gray	Средне-серый
+	Medium Lines	Средние линии
+	Merge	Объединить
+	Merge Cells	Объединить ячейки
+	Merge Layers	Объединить слои
+	Merged PRs	Принятые PR
+	Mesh	Сетка
+	Message:	Сообщение:
+	Metadata	Метаданные
+	Method	Метод
+	Method:	Метод:
+	Mezzotint	Меццо-тинто
+	Mezzotint…	Меццо-тинто…
+	Middle	По центру
+	Midpoint	Средняя точка
+	Midtones	Полутона
+	Millimeters	Миллиметры
+	Minimize	Свернуть
+	Minimum	Минимум
+	Mirror	Зеркало
+	Missing	Отсутствует
+	Mobile	Мобильные
+	Mode	Режим
+	Mode:	Режим:
+	Model	Модель
+	Models	Модели
+	Modern	Современная
+	Modified	Изменено
+	Modify	Изменить
+	Monitor RGB	RGB монитора
+	Mono	Моно
+	Monochrome	Монохром
+	More	Больше
+	Mosaic	Мозаика
+	Mosaic Tiles	Мозаичные фрагменты
+	Motion	Motion
+	Move	Переместить
+	Move Down	Переместить вниз
+	Move Panel	Переместить панель
+	Move Up	Переместить вверх
+	Multiply	Умножение
+	Name	Имя
+	Name (A–Z)	Имя (А–Я)
+	Name:	Имя:
+	Navigation	Навигация
+	Navigator	Навигатор
+	Neon Glow	Неоновое свечение
+	Never	Никогда
+	New	Создать
+	New Document	Новый документ
+	New document	Новый документ
+	New from Template	Создать из шаблона
+	New Group	Новая группа
+	New Guide	Новая направляющая
+	New Layer	Новый слой
+	New Layer…	Новый слой…
+	New Style…	Новый стиль…
+	New Swatch…	Новый образец…
+	New Window	Новое окно
+	New Workspace	Новая рабочая среда
+	New Workspace…	Новая рабочая среда…
+	New…	Создать…
+	Next	Далее
+	Next Appearance Mode	Следующий режим оформления
+	Next Change	Следующее изменение
+	Next Page	Следующая страница
+	Next page	Следующая страница
+	No	Нет
+	No Color	Без цвета
+	No Dither	Без дизеринга
+	No Document	Нет документа
+	No document	Нет документа
+	No document open	Документ не открыт
+	No limit	Без ограничения
+	No matches.	Совпадений нет.
+	No matching commands	Нет подходящих команд
+	No recent files	Нет недавних файлов
+	No results	Ничего не найдено
+	No Selection	Нет выделения
+	No selection	Нет выделения
+	Noise	Шум
+	Nonbreaking Space	Неразрывный пробел
+	None	Нет
+	Normal	Обычный
+	Not available	Недоступно
+	NTSC Colors	Цвета NTSC
+	Number	Количество
+	Object	Объект
+	Octagon	Восьмиугольник
+	Odd Fields	Нечётные поля
+	Odd pages only	Только нечётные страницы
+	Off	Выключено
+	Offline	Офлайн
+	Offset	Смещение
+	Offset:	Смещение:
+	OK	ОК
+	Omit	Пропустить
+	On	Включено
+	Only Web Colors	Только web-цвета
+	Opacity	Непрозрачность
+	Opacity:	Непрозрачность:
+	Open	Открыть
+	Open link	Открыть ссылку
+	Open Recent	Открыть недавние
+	OpenType	OpenType
+	Open…	Открыть…
+	Optimized	Оптимизировано
+	Options	Параметры
+	Options…	Параметры…
+	Orange	Оранжевая
+	Ordinals	Порядковые числительные
+	Orientation	Ориентация
+	Orientation:	Ориентация:
+	Original	Оригинал
+	Other	Другое
+	Outer Glow…	Внешнее свечение…
+	Outline	Контур
+	Output	Вывод
+	Output:	Вывод:
+	Outside	Снаружи
+	Oval	Овал
+	Overlap:	Перекрытие:
+	Overlay	Перекрытие
+	Package…	Упаковать…
+	Page	Страница
+	Page {page} of {pages}	Страница {page} из {pages}
+	Pages	Страницы
+	Painting	Живопись
+	Panel	Панель
+	Panel menu	Меню панели
+	Panel Options…	Параметры панели…
+	Panels	Панели
+	Paper	Бумага
+	Paragraph	Абзац
+	Paragraph Styles	Стили абзацев
+	Password	Пароль
+	Paste	Вставить
+	Paste Special	Специальная вставка
+	Patchwork	Цветная плитка
+	Path	Контур
+	Path:	Контур:
+	Paths	Контуры
+	Pattern	Узор
+	Pattern Type	Тип узора
+	Pause	Пауза
+	Pen	Перо
+	Pen Tool	Инструмент «Перо»
+	Pencil	Карандаш
+	Pencil Tool	Инструмент «Карандаш»
+	Pentagon	Пятиугольник
+	Percent	Проценты
+	Percentage	Процент
+	Performance	Производительность
+	Perimeter	Периметр
+	Perspective	Перспектива
+	Photo	Фото
+	Photocopy	Копировальный аппарат
+	Picas	Пики
+	Pin Light	Точечный свет
+	Pink	Розовый
+	Pixel	Пиксельный
+	Pixelate	Пикселизация
+	Pixels	Пиксели
+	Play	Воспроизвести
+	Plug-ins	Модули
+	Point	Точка
+	Pointillize	Пуантилизм
+	Pointillize…	Пуантилизм…
+	Points	Пункты
+	Polygon	Многоугольник
+	Polygon Tool	Инструмент «Многоугольник»
+	Polyline	Полилиния
+	Portrait	Книжная
+	Portuguese	Португальский
+	Position	Положение
+	Position:	Положение:
+	Postcard	Открытка
+	Poster	Постер
+	Poster Edges	Края плаката
+	Posterization	Постеризация
+	Posterize	Постеризация
+	Preferences	Настройки
+	Preferences…	Настройки…
+	Prefix	Префикс
+	Preserve	Сохранять
+	Preserve Luminosity	Сохранять светлоту
+	Preset	Набор
+	Preset Manager	Управление наборами
+	Preset:	Набор:
+	Presets	Наборы
+	Presets:	Наборы:
+	Press keys…	Нажмите клавиши…
+	Pressure	Нажим
+	Preview	Предварительный просмотр
+	Previous	Назад
+	Previous Change	Предыдущее изменение
+	Previous Page	Предыдущая страница
+	Previous page	Предыдущая страница
+	Print	Печать
+	Printer	Принтер
+	Printer:	Принтер:
+	Printing	Печать
+	Print…	Печать…
+	Profile	Профиль
+	Progressive	Прогрессивный
+	Proof Setup	Настройка цветопробы
+	Properties	Свойства
+	Protect	Защита
+	PRs	PR
+	Public Domain	Общественное достояние
+	Punctuation	Пунктуация
+	Purple	Фиолетовая
+	Pyramid	Пирамида
+	Quality	Качество
+	Quick Actions	Быстрые действия
+	Radial	Радиальный
+	Radial Blur	Радиальное размытие
+	Radial Blur…	Радиальное размытие…
+	Radial Gradient	Радиальный градиент
+	Radius	Радиус
+	Radius:	Радиус:
+	Random	Случайно
+	Range	Диапазон
+	Range:	Диапазон:
+	Rasterize	Растеризовать
+	Ratio	Пропорционально
+	Rays	Лучи
+	Ready	Готово
+	Real name	Настоящее имя
+	Recent	Последние
+	Recent Colors	Последние цвета
+	Recent Files	Последние файлы
+	Recover	Восстановить
+	Rectangle	Прямоугольник
+	Rectangle Tool	Инструмент «Прямоугольник»
+	Rectangular	Прямоугольная
+	Red	Красный
+	Redo	Вернуть
+	Reduce Noise	Уменьшить шум
+	Refine	Уточнение
+	Reflected	Зеркальный
+	Refresh	Обновить
+	Regular	Обычный
+	Relative	Относительно
+	Relative Colorimetric	Относительный колориметрический
+	Relaxed	Свободный
+	Relief	Рельеф
+	Reload	Перезагрузить
+	Remove	Удалить
+	Remove Background	Удалить фон
+	Remove from favorites	Удалить из избранного
+	Rename	Переименовать
+	Rename Group…	Переименовать группу…
+	Rename Style	Переименовать стиль
+	Rename…	Переименовать…
+	Repeat	Повторить
+	Replace	Заменить
+	Replace:	Заменить:
+	Reply	Ответить
+	Report	Отчёт
+	Report an Issue…	Сообщить о проблеме…
+	Reselect	Выделить снова
+	Reset	Сбросить
+	Reset Preferences	Сбросить настройки
+	Reset…	Сбросить…
+	Resize panel window	Изменить размер окна панели
+	Resize panels	Изменить размер панелей
+	Resolution	Разрешение
+	Resolution:	Разрешение:
+	Restore	Восстановить
+	Result	Результат
+	Resume	Продолжить
+	Reveal in Finder	Показать в Finder
+	Reverse	Обратить
+	Reverse the order	Обратный порядок
+	Revert	Восстановить
+	Review	Рецензирование
+	RGB	RGB
+	RGB Color	Цвет RGB
+	RGB:	RGB:
+	Right	Справа
+	Right Diagonal	Диагональ вправо
+	Right:	Справа:
+	Rotate	Повернуть
+	Rotate:	Поворот:
+	Rotation	Поворот
+	Rotation:	Поворот:
+	Rounded Rectangle	Скруглённый прямоугольник
+	Roundness	Круглость
+	Roundness:	Округлость:
+	Rows	Строки
+	Ruler	Линейка
+	Rulers	Линейки
+	Rulers & Grids	Линейки и сетки
+	Russian	Русский
+	Sample Size	Размер образца
+	Sandstone	Песчаник
+	Saturation	Насыщенность
+	Save	Сохранить
+	Save a Copy	Сохранить копию
+	Save a Copy…	Сохранить копию…
+	Save As	Сохранить как
+	Save as PDF	Сохранить как PDF
+	Save as Template	Сохранить как шаблон
+	Save as Template…	Сохранить как шаблон…
+	Save As…	Сохранить как…
+	Save Preset…	Сохранить набор…
+	Save Selection	Сохранить выделение
+	Save Selection…	Сохранить выделение…
+	Saved	Сохранено
+	Save…	Сохранить…
+	Scale	Масштаб
+	Scale:	Масштаб:
+	Scaling	Масштабирование
+	Scratch Disks	Рабочие диски
+	Scratch Disks…	Рабочие диски…
+	Screen	Растр
+	Screen Mode	Режим экрана
+	Scripts	Сценарии
+	Search	Поиск
+	Security	Безопасность
+	Segments	Сегменты
+	Select	Выделение
+	Select All	Выделить всё
+	Select Objects	Выделить объекты
+	Select:	Выделить:
+	Selected pages	Выбранные страницы
+	Selection	Выделение
+	Selection Tool	Инструмент «Выделение»
+	Selective	Выборочный
+	Send Backward	Переместить назад
+	Send to Back	На задний план
+	Sensitivity	Чувствительность
+	Sent to {printer}	Отправлено на {printer}
+	Services	Службы
+	Set	Установить
+	Set as Default	Установить по умолчанию
+	Set:	Набор:
+	Settings	Настройки
+	Settings:	Наборы:
+	Settings…	Параметры…
+	Shadow	Тень
+	Shadows	Тени
+	Shape	Фигура
+	Shape Effects	Эффекты формы
+	Shape:	Форма:
+	Shapes	Фигуры
+	Share	Поделиться
+	Sharpen	Резкость
+	Sharpness	Резкость
+	Shift	Shift
+	Short Lines	Короткие линии
+	Short Strokes	Короткие штрихи
+	Shortcut	Сочетание клавиш
+	Shortcuts	Сочетания клавиш
+	Show	Показать
+	Show All	Показать всё
+	Show Grid	Показать сетку
+	Show Guides	Показать направляющие
+	Show in Folder	Показать в папке
+	Show Mask	Показать маску
+	Show Mesh	Показать сетку
+	Show Rulers	Показать линейки
+	Show rulers	Показать линейки
+	Show Tool Tips	Показывать подсказки
+	Show:	Показать:
+	Sides:	Стороны:
+	Simplify	Упростить
+	Size	Размер
+	Size:	Размер:
+	Sketch	Эскиз
+	Skew	Скос
+	Slice	Фрагмент
+	Slice Options	Параметры фрагмента
+	Slice Options…	Параметры фрагмента…
+	Slice Tool	Инструмент «Фрагмент»
+	Slices	Фрагменты
+	Small	Малый
+	Small Caps	Капитель
+	Smart Blur	Умное размытие
+	Smart Blur…	Умное размытие…
+	Smart Guides	Умные направляющие
+	Smart quotes	Типографские кавычки
+	Smoothness	Сглаживание
+	Snap to Grid	Привязать к сетке
+	Soft	Мягкий
+	Soft Light	Мягкий свет
+	Soften	Смягчить
+	Softness	Мягкость
+	Solarize	Соляризация
+	Sort	Сортировка
+	Sort by	Сортировать по
+	Source	Источник
+	Source code on GitHub	Исходный код на GitHub
+	Spaces	Пробелы
+	Spacing	Интервал
+	Spacing:	Интервал:
+	Spanish	Испанский
+	Spatter	Разбрызгивание
+	Special	Специальный
+	Speckle	Крапинки
+	Speed	Скорость
+	Spelling	Орфография
+	Spherize	Сферизация
+	Split	Разделить
+	Spot Color	Плашечный цвет
+	Spray Radius	Радиус распыления
+	Square	Квадрат
+	Square Size	Размер квадратов
+	sRGB IEC61966-2.1	sRGB IEC61966-2.1
+	Stacked	Стопкой
+	Stained Glass	Витраж
+	Stamp	Штамп
+	Standard	Обычные
+	Standard Ligatures	Стандартные лигатуры
+	Star	Звезда
+	Start at:	Начать с:
+	Statistics	Статистика
+	Status	Состояние
+	Status Bar	Строка состояния
+	Stippled	Пунктир
+	Stop	Стоп
+	Strength	Сила
+	Stretch	Растянуть
+	Strikethrough	Зачёркнутый
+	Stroke	Обводка
+	Stroke Color	Цвет обводки
+	Stroke Length	Длина мазка
+	Stroke Options	Параметры обводки
+	Stroke:	Обводка:
+	Studio	Studio
+	Style	Стиль
+	Style:	Стиль:
+	Styles	Стили
+	Stylize	Стилизация
+	Subdivisions	Подразделения
+	Subject	Тема
+	Subscript	Подстрочный
+	Subset	Подмножество
+	Subtitle	Подзаголовок
+	Subtract	Вычесть
+	Sumi-e	Суми-э
+	Summary	Сводка
+	Superscript	Надстрочный
+	Swatches	Образцы
+	Symbol	Символ
+	Symbols	Символы
+	Sync with system	Синхронизировать с системой
+	System	Системные
+	Tab	Табуляция
+	Table	Таблица
+	Table style	Стиль таблицы
+	Tables	Таблицы
+	Tabloid	Tabloid
+	Tabs	Табуляции
+	Taper	Сужение
+	Target	Объект
+	Target:	Объект:
+	Temperature	Температура
+	Templates	Шаблоны
+	Text	Текст
+	Text color	Цвет текста
+	Text:	Текст:
+	Texture	Текстура
+	The passwords don't match.	Пароли не совпадают.
+	Theme	Тема
+	Thickness	Толщина
+	This document has no bookmarks.	В этом документе нет закладки.
+	Threshold	Порог
+	Thumbnails	Миниатюры
+	Tile	Плитка
+	Tile Size	Размер фрагментов
+	Tilt	Наклон
+	Time	Время
+	Timecode	Таймкод
+	Timeline	Шкала времени
+	Tint	Оттенок
+	Tint Color	Цвет оттенка
+	Title	Заголовок
+	Tolerance	Допуск
+	Tolerance:	Допуск:
+	Tool	Инструмент
+	Toolbars	Панели инструментов
+	Tools	Инструменты
+	Top	Сверху
+	Top Left	Сверху слева
+	Top Right	Сверху справа
+	Top:	Сверху:
+	Total	Всего
+	Total:	Всего:
+	Tracking	Трекинг
+	Transform	Трансформировать
+	Translate	Перевести
+	Transparency	Прозрачность
+	Transparent	Прозрачный
+	Trap…	Треппинг…
+	Triangle	Треугольник
+	Turbulent	Турбулентный
+	Twirl	Закручивание
+	Twist	Закручивание
+	Type	Тип
+	Type Tool	Инструмент «Текст»
+	Type:	Тип:
+	Typewriter	Печатная машинка
+	Type…	Текст…
+	Typing	Ввод текста
+	Underline	Подчёркнутый
+	Undo	Отменить
+	Undo {action}	Отменить: {action}
+	Ungroup	Разгруппировать
+	Uniform	Равномерный
+	Union	Объединение
+	Units	Единицы
+	Unknown	Неизвестно
+	Unlock	Разблокировать
+	Unsaved changes	Несохранённые изменения
+	Unsharp Mask	Нерезкая маска
+	Untitled	Без названия
+	Up	Вверх
+	Update	Обновить
+	Updates	Обновления
+	UPPERCASE	ПРОПИСНЫЕ
+	Use Default	Использовать по умолчанию
+	User	Пользователь
+	Username	Имя пользователя
+	Value	Значение
+	Value:	Значение:
+	Variables	Переменные
+	Version	Версия
+	Version {version}	Версия {version}
+	Vertical	Вертикально
+	Vertical Alignment	Вертикальное выравнивание
+	Vertical Type Tool	Инструмент «Вертикальный текст»
+	Vertically	По вертикали
+	Very High	Очень высокая
+	Vibrance	Вибрация
+	Video	Видео
+	View	Вид
+	Violet	Фиолетовый
+	Visibility	Видимость
+	Vivid Light	Яркий свет
+	Voice	Голос
+	W:	Ш:
+	Warning	Предупреждение
+	Warnings	Предупреждения
+	Warp	Деформация
+	Watermark	Подложка
+	Wave	Волна
+	Wave…	Волна…
+	Web	Web
+	Website	Веб-сайт
+	Weight	Толщина
+	Wet	Влага
+	White	Белый
+	White Intensity	Интенсивность белого
+	White Is High	Белые области выше
+	Whites	Белые
+	Width	Ширина
+	Width and Height	Ширина и высота
+	Width:	Ширина:
+	Window	Окно
+	Windows	Windows
+	Words	Слова
+	Working CMYK	Рабочий CMYK
+	Workspace	Рабочая среда
+	Workspaces	Рабочие среды
+	X	X
+	Y	Y
+	Yellow	Жёлтый
+	Yes	Да
+	yesterday	вчера
+	Your changes will be lost if you don't save them.	Если не сохранить, изменения будут потеряны.
+	Zoom	Масштаб
+	Zoom In	Увеличить
+	Zoom in	Увеличить
+	Zoom Out	Уменьшить
+	Zoom out	Уменьшить
+	Zoom Tool	Инструмент «Масштаб»
+unit	{n} B	{n} Б
+@plural	{n} commit|{n} commits	{n} коммит|{n} коммита|{n} коммитов
+	{n} files	{n} файлов
+unit	{n} GB	{n} ГБ
+unit	{n} GiB	{n} ГиБ
+	{n} h ago	{n} ч назад
+@plural	{n} item|{n} items	{n} элемент|{n} элемента|{n} элементов
+unit	{n} KB	{n} КБ
+unit	{n} KiB	{n} КиБ
+@plural	{n} Layer|{n} Layers	{n} слой|{n} слоя|{n} слоёв
+unit	{n} MB	{n} МБ
+unit	{n} MiB	{n} МиБ
+	{n} min ago	{n} мин назад
+@plural	{n} step|{n} steps	{n} шаг|{n} шага|{n} шагов
+unit	{n} TB	{n} ТБ
+unit	{n} TiB	{n} ТиБ
+	−Bin	−двоич.
+	● Recording	● Запись
