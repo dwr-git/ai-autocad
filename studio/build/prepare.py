@@ -129,6 +129,8 @@ edit('crates/engine/src/cmd/file/template.rs', 'format!("Drawing{}", s.untitled_
 edit(U + 'lib.rs', 'format!("Drawing.{}", self.as_str())', 'format!("Чертёж.{}", self.as_str())', 'имя файла по умолчанию')
 edit(U + 'chrome.rs', 'format!("CADCraft      {}{}"', f'format!("{NAME}      {{}}{{}}"', 'название в заголовке')
 edit(U + 'chrome.rs', 'format!("CADCraft      {}", crate::tl!("Start"))', f'format!("{NAME}      {{}}", crate::tl!("Start"))', 'название в заголовке: начало')
+edit(W + 'main.rs', 'format!("{name}{} — CADCraft", if dirty', f'format!("{{name}}{{}} — {NAME}", if dirty', 'название во вкладке браузера')
+edit(W + 'main.rs', '        None => "CADCraft".to_string(),', f'        None => "{NAME}".to_string(),', 'название во вкладке: без чертежа')
 _i = ROOT / U / 'i18n.rs'
 _s = _i.read_text(encoding='utf-8')
 if 'pub fn log_line(' in _s:
