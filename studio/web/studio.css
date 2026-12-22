@@ -576,7 +576,7 @@ body.studio-open .st-bar { left: calc((100% - var(--st-w)) / 2); width: min(640p
 .st-agent-wrap .st-agent-menu { top: auto; bottom: calc(100% + 8px); right: -40px; }
 .st-foot .st-agent-menu { font-size: 13px; color: var(--st-text); } .st-foot .st-agent-menu button { text-decoration: none; padding: 8px 10px 8px 28px; }
 
-/* >>> feedback-kit 1 >>> жук и лампочка: сообщения разработчику (общий блок, ставится studio/build/feedback-kit/apply.py) */
+/* >>> feedback-kit 2 >>> жук и лампочка: сообщения разработчику (общий блок, ставится studio/build/feedback-kit/apply.py) */
 .st-fb-row { display: flex; align-items: center; gap: 8px; margin: 10px 4px 0; font-size: 12.5px; }
 .st-fb-row button, .st-fb-actions button { display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; font: inherit; color: var(--st-text);
   padding: 6px 11px; border-radius: 10px; background: var(--st-surface); box-shadow: -2px -2px 5px var(--st-sh-light), 2px 2px 5px var(--st-sh-dark); }
@@ -598,7 +598,18 @@ body.studio-open .st-bar { left: calc((100% - var(--st-w)) / 2); width: min(640p
 .st-fb-dock [data-fb="bug"] svg { color: #e5566b; }
 .st-fb-dock [data-fb="idea"] svg { color: #e0a100; }
 .st-fb-dock .st-fb-badge { position: absolute; top: -5px; right: -5px; }
-#studio-root.open .st-fb-dock, #studio-root:not(.ready) .st-fb-dock { opacity: 0; pointer-events: none; }
+#studio-root.open .st-fb-dock, #studio-root:not(.ready):not(.st-fb-late) .st-fb-dock { opacity: 0; pointer-events: none; }
+#studio-root:not(.open) .st-fb-dock button { pointer-events: auto; }
+#studio-root:not(.ready):not(.st-fb-late) .st-fb-dock button { pointer-events: none; }
+.st-fb-crash { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 69; display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(680px, calc(100vw - 32px)); padding: 12px 16px;
+  border-radius: 16px; pointer-events: auto; color: var(--st-text); background: var(--st-surface); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: 0 12px 40px rgba(0, 0, 0, .45); font: 14px/1.4 var(--st-font); }
+#studio-root.open .st-fb-crash { left: calc(50% - 190px); max-width: min(680px, calc(100vw - 440px)); }
+.st-fb-crash button { flex: none; border: 0; cursor: pointer; font: inherit; color: var(--st-text); padding: 7px 13px; border-radius: 10px; background: var(--st-field); }
+.st-fb-crash .st-fb-primary { color: #fff; font-weight: 600; background: linear-gradient(135deg, #7f8cff, #a56bf0); }
+.st-fb-check[hidden], .st-fb-err[hidden] { display: none; }
+.st-fb-err { margin: 0; color: var(--st-danger, #e5566b); }
+.st-fb-box p { margin: 0; }
+.st-fb-actions a { color: var(--st-text); }
 
 .st-fb { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: rgba(10, 12, 24, .72); pointer-events: auto; }
 .st-fb-box { width: min(560px, 100%); max-height: min(720px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; overflow: auto;

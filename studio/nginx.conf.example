@@ -40,3 +40,12 @@ location ~ /api/(settings|tools)\.php$ {
 location ~ /ai-autocad-data/ {
     deny all;
 }
+
+# «Жук» и «лампочка» (сообщения об ошибках со снимком экрана). Панель сама укладывается в стандартный предел 1 МБ,
+# но с этим блоком снимки приходят в полном качестве.
+location ~ /(api/)?feedback(\.php|/index\.php)$ {
+    client_max_body_size 20m;
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    fastcgi_pass php:9000;   # ← как в вашем общем блоке PHP
+}

@@ -224,6 +224,7 @@ $system = match ($mode) {
     'suggest' => studio_suggest_prompt(),
     default => studio_system_prompt($mode),
 };
+$toolNames = array_values(array_filter(array_map(static fn($t) => (string)($t['function']['name'] ?? ''), $tools)));
 // Текстовый протокол вызовов: описания инструментов — в инструкции, а не отдельным полем.
 if ($textTools && $tools) {
     $system .= studio_llm_text_tools_prompt($tools);
@@ -293,6 +294,7 @@ $calls = $r['tool_calls'];
 // Модель могла вернуть вызовы инструментов текстом (Qwen XML или JSON в <tool_call>) — разбираем сами.
 $content = (string)$r['content'];
 $textCalls = [];
+$broken = false; // в ответе остался недописанный или непонятный вызов: панель попросит модель повторить
 if (!in_array($mode, ['text', 'suggest'], true)) {
     [$textCalls, $content] = studio_text_tool_calls($content);
     if (!$calls) {
@@ -300,6 +302,12 @@ if (!in_array($mode, ['text', 'suggest'], true)) {
     } else {
         $textCalls = [];
     }
+    // Всё остальное, что модель пишет вместо вызова: JSON в блоке кода, несколько JSON подряд, run_command({...}).
+    if (!$calls) {
+        [$textCalls, $content, $broken] = studio_llm_loose_calls($content, $toolNames, $r['finish'] === 'length');
+        $calls = $textCalls;
+    }
+    $broken = !$calls && ($broken || !empty($r['badArgs']));
 }
 
 echo json_encode([
@@ -313,6 +321,8 @@ echo json_encode([
     // Вызовы пришли текстом: панель запомнит это и дальше будет присылать историю текстом.
     'textTools' => $textTools || !empty($r['textTools']) || count($textCalls) > 0,
     'finish' => $r['finish'],
+    'broken' => $broken,
+    'rawText' => mb_substr((string)(is_array($r['raw'] ?? null) ? ($r['raw']['choices'][0]['message']['content'] ?? ($r['raw']['message']['content'] ?? '')) : ''), 0, 2000),
     'usage' => [
         'prompt_tokens' => $r['usage']['prompt'],
         'completion_tokens' => $r['usage']['completion'],

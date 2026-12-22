@@ -760,6 +760,233 @@ function studio_llm_markup_calls(string $content): array
     return [$calls, trim($content)];
 }
 
+// ---------------------------------------------------------------- вызовы инструментов «как попало»
+// Модель за шлюзом нередко пишет вызов обычным текстом, и каждый раз по-своему: JSON в блоке кода, несколько
+// JSON подряд, незакрытый <tool_call>, run_command({...}), лишняя или недостающая скобка. Человеку такой
+// «код» ничего не говорит, а помощник на нём останавливался. Здесь разбираем всё, что можно понять однозначно:
+// имя обязано совпасть с именем настоящего инструмента.
+
+/** Конец JSON-значения, начатого в $from ('{' или '['): [конец, чего не хватило для закрытия, оборвано ли внутри строки]. */
+function studio_llm_json_span(string $s, int $from): array
+{
+    $stack = '';
+    $inStr = false;
+    $n = strlen($s);
+    for ($i = $from; $i < $n; $i++) {
+        $c = $s[$i];
+        if ($inStr) {
+            if ($c === '\\') {
+                $i++;
+            } elseif ($c === '"') {
+                $inStr = false;
+            }
+            continue;
+        }
+        if ($c === '"') {
+            $inStr = true;
+        } elseif ($c === '{') {
+            $stack .= '}';
+        } elseif ($c === '[') {
+            $stack .= ']';
+        } elseif ($c === '}' || $c === ']') {
+            if ($stack === '' || substr($stack, -1) !== $c) {
+                return [$i, strrev($stack), false];
+            }
+            $stack = substr($stack, 0, -1);
+            if ($stack === '') {
+                return [$i + 1, '', false];
+            }
+        }
+    }
+    return [$n, strrev($stack), $inStr];
+}
+
+/** JSON с обычными ошибками моделей: запятая перед скобкой, переносы внутри строк, True/None, одинарные кавычки. */
+function studio_llm_json_soft(string $raw)
+{
+    $j = json_decode($raw, true);
+    if ($j !== null) {
+        return $j;
+    }
+    $fix = preg_replace('~,\s*([}\]])~', '$1', $raw) ?? $raw;
+    $fix = preg_replace_callback('~"(?:[^"\\\\]|\\\\.)*"~s', static fn($m) => strtr($m[0], ["\n" => '\\n', "\r" => '', "\t" => '\\t']), $fix) ?? $fix;
+    $j = json_decode($fix, true);
+    if ($j !== null) {
+        return $j;
+    }
+    if (!str_contains($fix, '"')) {
+        $fix = str_replace("'", '"', $fix);
+    }
+    $fix = preg_replace(['~(?<=[:\[,\s])True\b~', '~(?<=[:\[,\s])False\b~', '~(?<=[:\[,\s])None\b~'], ['true', 'false', 'null'], $fix) ?? $fix;
+    return json_decode($fix, true);
+}
+
+/** Одно JSON-значение → список вызовов (пустой, если это не вызов). */
+function studio_llm_value_calls($v, array $names, int $depth = 0): array
+{
+    if (!is_array($v) || !$v || $depth > 3) {
+        return [];
+    }
+    $known = array_flip($names);
+    $call = static function (string $name, $args): array {
+        if (is_string($args)) {
+            $args = studio_llm_json_soft($args);
+        }
+        return ['function' => ['name' => $name, 'arguments' => is_array($args) && $args ? $args : new stdClass()]];
+    };
+    if (array_is_list($v)) {
+        $out = [];
+        foreach ($v as $one) {
+            $got = studio_llm_value_calls($one, $names, $depth + 1);
+            if (!$got) {
+                return [];                        // список вперемешку с чем-то другим — это не вызовы
+            }
+            array_push($out, ...$got);
+        }
+        return $out;
+    }
+    foreach (['tool_calls', 'tool_call', 'calls', 'function_call'] as $k) {
+        if (isset($v[$k]) && is_array($v[$k])) {
+            return studio_llm_value_calls($v[$k], $names, $depth + 1);
+        }
+    }
+    if (isset($v['function']) && is_array($v['function'])) {
+        return studio_llm_value_calls($v['function'], $names, $depth + 1);
+    }
+    foreach (['name', 'tool', 'tool_name', 'function', 'action'] as $k) {
+        if (isset($v[$k]) && is_string($v[$k]) && isset($known[$v[$k]])) {
+            foreach (['arguments', 'parameters', 'args', 'input'] as $a) {
+                if (array_key_exists($a, $v)) {
+                    return [$call($v[$k], $v[$a])];
+                }
+            }
+            $rest = $v;
+            unset($rest[$k], $rest['type']);
+            if (count($rest) === 1 && isset($rest['params']) && $v[$k] !== 'run_command' && $v[$k] !== 'open_command') {
+                $rest = $rest['params'];
+            }
+            return [$call($v[$k], $rest)];
+        }
+    }
+    if (count($v) === 1 && isset($known[(string)array_key_first($v)])) {
+        return [$call((string)array_key_first($v), reset($v))];
+    }
+    // Голая команда редактора: {"id": "layer.new", "params": {…}}
+    if (isset($known['run_command'])) {
+        $id = $v['id'] ?? ($v['command'] ?? null);
+        if (is_string($id) && preg_match('~^[A-Za-z][\w-]*(\.[\w-]+)*$~', $id) && !array_diff(array_keys($v), ['id', 'command', 'params', 'arguments', 'args'])
+            && (count($v) > 1 || str_contains($id, '.'))) {
+            return [$call('run_command', ['id' => $id, 'params' => $v['params'] ?? ($v['arguments'] ?? ($v['args'] ?? new stdClass()))])];
+        }
+    }
+    return [];
+}
+
+/**
+ * Ищет вызовы в свободном тексте. Возвращает [вызовы, текст без них, осталось ли в тексте что-то похожее на вызов].
+ * $cut — ответ оборван по длине: недописанный вызов не достраиваем, иначе выполнится половина задуманного.
+ */
+function studio_llm_loose_calls(string $content, array $names, bool $cut = false): array
+{
+    if ($content === '' || !$names) {
+        return [[], $content, false];
+    }
+    $alt = implode('|', array_map(static fn($n) => preg_quote($n, '~'), $names));
+    $calls = [];
+    $text = '';
+    $pos = 0;
+    $n = strlen($content);
+    $guard = 0;
+    while ($pos < $n && $guard++ < 400) {
+        $at = $pos + strcspn($content, '{[(', $pos);
+        if ($at >= $n) {
+            break;
+        }
+        $before = substr($content, $pos, $at - $pos);
+        // Имя инструмента прямо перед скобкой: run_command({…}), run_command: {…}, <run_command>{…}
+        $named = preg_match('~(?:functions\.)?["\'`<]?(' . $alt . ')["\'`>]?\s*[:=]?\s*$~', $before, $nm) ? $nm : null;
+        if ($content[$at] === '(') {
+            if (!$named) {
+                $text .= $before . '(';
+                $pos = $at + 1;
+                continue;
+            }
+            $in = $at + 1 + strspn($content, " \t\r\n", $at + 1);
+            $args = [];
+            $end = null;
+            if ($in < $n && $content[$in] === ')') {
+                $end = $in + 1;
+            } elseif ($in < $n && $content[$in] === '{') {
+                [$to, $miss, $broken] = studio_llm_json_span($content, $in);
+                $args = $broken || ($miss !== '' && $cut) ? null : studio_llm_json_soft(substr($content, $in, $to - $in) . $miss);
+                if (is_array($args)) {
+                    $end = $to + strspn($content, " \t\r\n);", $to);
+                }
+            } else {                              // run_command(id="layer.new", params={…})
+                $p = $in;
+                while (preg_match('~\G[\s,]*([A-Za-z_]\w*)\s*=\s*~', $content, $km, 0, $p)) {
+                    $p += strlen($km[0]);
+                    if ($p < $n && ($content[$p] === '{' || $content[$p] === '[')) {
+                        [$to, $miss, $broken] = studio_llm_json_span($content, $p);
+                        $val = $broken || $miss !== '' ? null : studio_llm_json_soft(substr($content, $p, $to - $p));
+                        if ($val === null) {
+                            break;
+                        }
+                        $args[$km[1]] = $val;
+                        $p = $to;
+                    } elseif (preg_match('~\G("(?:[^"\\\\]|\\\\.)*"|\'[^\']*\'|[^,()\s]+)~s', $content, $vm, 0, $p)) {
+                        $raw = $vm[1][0] === "'" ? '"' . addcslashes(substr($vm[1], 1, -1), '"\\') . '"' : $vm[1];
+                        $args[$km[1]] = studio_llm_json_soft($raw) ?? $vm[1];
+                        $p += strlen($vm[1]);
+                    } else {
+                        break;
+                    }
+                }
+                if ($args && preg_match('~\G[\s,]*\)[;\s]*~', $content, $em, 0, $p)) {
+                    $end = $p + strlen($em[0]);
+                }
+            }
+            if ($end === null) {
+                $text .= $before . '(';
+                $pos = $at + 1;
+                continue;
+            }
+            $text .= substr($before, 0, strlen($before) - strlen($named[0]));
+            $calls[] = ['function' => ['name' => $named[1], 'arguments' => $args ?: new stdClass()]];
+            $pos = $end;
+            continue;
+        }
+        [$to, $miss, $broken] = studio_llm_json_span($content, $at);
+        $chunk = substr($content, $at, $to - $at);
+        if ($miss !== '') {                       // скобки не закрыты: дальше может идти закрывающий тег или блок кода
+            $chunk = preg_replace('~\s*(?:</?\w+>|```)[\s\S]*$~', '', $chunk) ?? $chunk;
+            [, $miss, $broken] = studio_llm_json_span($chunk, 0);
+        }
+        $val = $broken || ($miss !== '' && $cut) ? null : studio_llm_json_soft($chunk . $miss);
+        $got = studio_llm_value_calls($val, $names);
+        if (!$got && $named && is_array($val) && !array_is_list($val)) {
+            $got = [['function' => ['name' => $named[1], 'arguments' => $val]]];
+            $before = substr($before, 0, strlen($before) - strlen($named[0]));
+        }
+        if ($got) {
+            array_push($calls, ...$got);
+            $text .= $named ? (preg_replace('~(?:functions\.)?["\'`<]?(?:' . $alt . ')["\'`>]?\s*[:=]?\s*$~', '', $before) ?? $before) : $before;
+            $pos = $to + strspn($content, " \t\r\n}],;", $to);
+        } else {
+            $text .= $before . $content[$at];
+            $pos = $at + 1;
+        }
+    }
+    $text .= substr($content, min($pos, $n));
+    if ($calls) {
+        // Пустые блоки кода и обёртки, оставшиеся вокруг вынутых вызовов.
+        $text = preg_replace(['~```[\w-]*\s*```~', '~</?(?:' . $alt . ')\s*/?>~', '~<\|?/?tool_calls?\|?>|\[/?TOOL_CALLS?\]~i', '~```[\w-]*\s*$~', '~^\s*(?:json|tool_code|tool_call)\s*$~mi'], '', $text) ?? $text;
+    }
+    $text = trim($text);
+    $left = (bool)preg_match('~["\'](?:arguments|parameters|tool_calls)["\']\s*:|\b(?:' . $alt . ')\s*["\'`]?\s*[({]|["\'](?:' . $alt . ')["\']|</?tool_call|<?function=~', $text);
+    return [array_slice($calls, 0, 24), $text, $left];
+}
+
 /** Ответ сервера (Ollama или OpenAI) → {ok, content, tool_calls, …} в одном виде. */
 function studio_llm_normalize(string $api, array $res, string $model, int $http, bool $textTools): array
 {
@@ -774,6 +1001,7 @@ function studio_llm_normalize(string $api, array $res, string $model, int $http,
         $finish = (string)($res['done_reason'] ?? '');
     }
     $calls = [];
+    $badArgs = false;
     foreach ((array)($msg['tool_calls'] ?? []) as $c) {
         $fn = is_array($c) ? ($c['function'] ?? null) : null;
         if (!is_array($fn) || !isset($fn['name'])) {
@@ -781,8 +1009,13 @@ function studio_llm_normalize(string $api, array $res, string $model, int $http,
         }
         $args = $fn['arguments'] ?? [];
         if (is_string($args)) {
-            $decoded = json_decode($args, true);
-            $args = is_array($decoded) ? $decoded : [];
+            // Параметры, оборванные на полуслове или с ошибкой, нельзя превращать в пустые: команда выполнится не так.
+            $decoded = trim($args) === '' ? [] : studio_llm_json_soft($args);
+            if (!is_array($decoded)) {
+                $badArgs = true;
+                continue;
+            }
+            $args = $decoded;
         }
         $calls[] = ['function' => ['name' => (string)$fn['name'], 'arguments' => $args ?: new stdClass()]];
     }
@@ -814,6 +1047,7 @@ function studio_llm_normalize(string $api, array $res, string $model, int $http,
         'finish' => $finish,
         'usage' => $usage,
         'raw' => $res,
+        'badArgs' => $badArgs,
         'textTools' => $textTools,
     ];
 }

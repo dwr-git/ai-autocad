@@ -299,6 +299,25 @@ function fb_text(mixed $v, int $max): string
     return trim(mb_substr($s, 0, $max));
 }
 
+/** Разговор с помощником и последние ответы модели: без них по «помощник сломался» ничего не понять. */
+function fb_talk(array $in): array
+{
+    $chat = [];
+    foreach (array_slice(is_array($in['chat'] ?? null) ? array_values($in['chat']) : [], -30) as $c) {
+        if (is_array($c) && ($t = fb_text($c['text'] ?? '', 1500)) !== '') {
+            $chat[] = ['who' => fb_text($c['who'] ?? '', 30), 'text' => $t];
+        }
+    }
+    $trace = [];
+    foreach (array_slice(is_array($in['trace'] ?? null) ? array_values($in['trace']) : [], -12) as $c) {
+        if (is_array($c)) {
+            $trace[] = ['t' => fb_text($c['t'] ?? '', 12), 'finish' => fb_text($c['finish'] ?? '', 20), 'broken' => !empty($c['broken']), 'text' => fb_text($c['text'] ?? '', 1500),
+                'calls' => array_map(static fn($x) => fb_text($x, 600), array_slice(is_array($c['calls'] ?? null) ? array_values($c['calls']) : [], 0, 24))];
+        }
+    }
+    return [$chat, $trace];
+}
+
 /** То, что видит пользователь о своём обращении. */
 function fb_public(array $it): array
 {
@@ -485,6 +504,15 @@ if ($method === 'POST' && $action === 'send') {
     if (mb_strlen($text) < 3) {
         fb_fail(400, 'Напишите пару слов: что случилось или что предложить.');
     }
+    // Сообщение из ящика неотправленных могло уже дойти (ответ потерялся по дороге) — второй раз не сохраняем.
+    $cid = preg_match('/^[a-z0-9]{8,40}$/', (string)(is_string($in['cid'] ?? null) ? $in['cid'] : '')) ? (string)$in['cid'] : '';
+    if ($cid !== '') {
+        foreach (fb_all() as $old) {
+            if (($old['cid'] ?? '') === $cid && (string)($old['user']['id'] ?? '') === $FB_USER['id']) {
+                fb_json(['ok' => true, 'id' => $old['id'], 'shot' => ($old['shot'] ?? '') !== '', 'again' => true]);
+            }
+        }
+    }
     $today = gmdate('Ymd');
     $mine = 0;
     foreach ((array)glob(fb_root() . "/items/{$today}-*.json") as $f) {
@@ -520,8 +548,12 @@ if ($method === 'POST' && $action === 'send') {
             $meta[$k] = fb_text($v, 500);
         }
     }
+    [$chat, $trace] = fb_talk($in);
     $item = [
         'id' => $id,
+        'cid' => $cid,
+        'chat' => $chat,
+        'trace' => $trace,
         'kind' => $kind,
         'app' => preg_replace('/[^a-z0-9-]/', '', strtolower(fb_text($in['app'] ?? '', 40))) ?: 'app',
         'appName' => fb_text($in['appName'] ?? '', 60),
@@ -567,7 +599,7 @@ if ($method === 'GET' && $action === 'mine') {
             break;
         }
     }
-    fb_json(['ok' => true, 'items' => $items, 'unread' => $unread, 'statuses' => FB_STATUS, 'admin' => $FB_ADMIN]);
+    fb_json(['ok' => true, 'items' => $items, 'unread' => $unread, 'me' => substr(hash('sha256', 'fb|' . $FB_USER['id']), 0, 12), 'statuses' => FB_STATUS, 'admin' => $FB_ADMIN]);
 }
 
 if ($method === 'POST' && $action === 'seen') {
@@ -643,7 +675,8 @@ if ($method === 'POST' && $action === 'export') {
     $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE;
     $readme = "Пакет обратной связи программ AI\n"
         . "Сервер: $host    Выгружено: $now    Сообщений: " . count($list) . "\n\n"
-        . "feedback.json — сообщения (kind: bug — ошибка, idea — идея; app, build, user, text, meta, shotFile).\n"
+        . "feedback.json — сообщения (kind: bug — ошибка, idea — идея; app, build, user, text, meta, shotFile;\n"
+        . "                chat — разговор с помощником, trace — ответы модели как есть).\n"
         . "shots/        — снимки экрана.\n"
         . "replies.json  — шаблон ответов. Заполните status и text и загрузите файл на странице «Обратная связь»\n"
         . "                (кнопка «Загрузить ответы»). Статусы: " . implode(', ', array_map(static fn($k, $v) => "$k — $v", array_keys(FB_STATUS), FB_STATUS)) . ".\n"
@@ -775,6 +808,8 @@ if ($method === 'POST' && $action === 'import') {
             'user' => ['id' => fb_text($src['user']['id'] ?? '', 60), 'login' => fb_text($src['user']['login'] ?? '', 80)],
             'created' => fb_text($src['created'] ?? gmdate('c'), 40),
             'text' => fb_text($src['text'] ?? '', FB_MAX_TEXT),
+            'chat' => fb_talk($src)[0],
+            'trace' => fb_talk($src)[1],
             'meta' => is_array($src['meta'] ?? null) ? $src['meta'] : [],
             'shot' => $shotExt,
             'state' => 'new',
@@ -937,6 +972,8 @@ details pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;font:12px
             <span class="tag st ${st}">${STATE[st]}</span><span class="spacer"></span><span>№ ${esc(it.id)}</span>
           </div>
           <div class="text">${esc(it.text)}</div>
+          ${(it.chat || []).length ? `<details><summary>Разговор с помощником (${it.chat.length})</summary><pre>${esc(it.chat.map((c) => c.who + ': ' + c.text).join('\n\n'))}</pre></details>` : ''}
+          ${(it.trace || []).length ? `<details><summary>Ответы модели как есть</summary><pre>${esc(JSON.stringify(it.trace, null, 2))}</pre></details>` : ''}
           <details><summary>Подробности (браузер, окно, ошибки страницы)</summary><pre>${esc(JSON.stringify(it.meta || {}, null, 2))}</pre></details>
           <div class="reply">
             ${was}

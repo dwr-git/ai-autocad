@@ -76,6 +76,7 @@
   const nativeOpen = window.open.bind(window);
   window.open = function (url, ...rest) {
     const u = String(url || '');
+    if (/studio\.invalid\/bug|storytold\/[\w-]+\/issues/i.test(u)) { fbOpen('bug'); return null; }
     if (u.startsWith(HOME_MARK)) { location.href = (window.STUDIO_CONFIG && window.STUDIO_CONFIG.homeUrl) || '../'; return null; }
     if (/^(https?:)?\/\//i.test(u) && !u.startsWith(location.origin)) return null;
     return nativeOpen(url, ...rest);
@@ -784,6 +785,20 @@
   // Модель иногда пишет вызов инструмента текстом вместо tool_calls — подхватываем его.
   const TOOL_NAMES = ['find_commands', 'get_state', 'list_objects', 'look_at_screen', 'check_drawing', 'run_command', 'command_line', 'eskd_sheet', 'eskd_setup', 'dimension_selected', 'undo'];
 
+  // Модель иногда пишет вызов инструмента текстом вместо tool_calls — подхватываем его.
+  function inlineCalls(text) {
+    if (!text || !/[{[]/.test(text)) return [];
+    const m = text.match(/\{[\s\S]*\}/);
+    if (!m) return [];
+    try {
+      const o = JSON.parse(m[0]);
+      const list = Array.isArray(o) ? o : [o];
+      return list
+        .filter((x) => x && TOOL_NAMES.includes(x.name))
+        .map((x) => ({ function: { name: x.name, arguments: x.arguments || x.parameters || {} } }));
+    } catch { return []; }
+  }
+
   // ------------------------------------------------------------------ разговор с моделью
   // Память разговора. У модели ограниченный контекст (CTX токенов, сервер сообщает его при запуске);
   // если история не влезает, сервер модели молча отрезает её начало — вместе с задачей, и помощник
@@ -793,7 +808,7 @@
   let CTX = 32768;
   let turnStart = 0;
   const AUTO_STATE = /\n\n\[Состояние [^\]]*— автоматически\][\s\S]*$/;
-  const AUTO_MSG = /^\[(Снимок экрана|Состояние)[^\]]*автоматически\]/;
+  const AUTO_MSG = /^\[(Снимок экрана|Состояние|Подсказка панели)[^\]]*автоматически\]/;
   const plainText = (t) => String(t || '').replace(/<tool_call>[\s\S]*?<\/tool_call>/g, '').replace(/<think>[\s\S]*?<\/think>/g, '')
     .replace(/<?function=[\w.-]+>[\s\S]*?(<\/function>|$)/g, '').replace(/<\/?tool_call>/g, '').trim();
   const sizeOf = (m) => String(m.content || '').length + (m.tool_calls ? JSON.stringify(m.tool_calls).length : 0) + (m.images ? m.images.length * 3500 : 0);
@@ -825,7 +840,7 @@
       if (!out[i].images) continue;
       if (images >= 1) delete out[i].images; else images += out[i].images.length;
     }
-    const budget = Math.max(12000, Math.round(CTX * 2.6) - 22000);
+    const budget = Math.max(12000, Math.round(CTX * 2.6) - 27500);
     let total = out.reduce((n, m) => n + sizeOf(m), 0);
     let task = out.length - (convo.length - start); // где в out начинается текущая просьба
     // 1) прошлые просьбы, начиная с самых старых
@@ -921,11 +936,12 @@
     return j;
   }
   // Шлюз модели не передаёт инструменты штатно (вызовы приходят текстом) — запоминаем это.
-  let textTools = store.get('textTools', false);
+  // Только на время этой страницы: один случайный вызов текстом не должен навсегда менять способ общения.
+  let textTools = false;
   async function ask() {
     const r = await postApi({ mode, messages: outgoing(), textTools });
     const j = await readAnswer(r);
-    if (j && j.ok && j.textTools && !textTools) { textTools = true; store.set('textTools', true); }
+    if (j && j.ok && j.textTools) textTools = true;
     if (!j.ok) {
       const e = new Error(j.error || 'Ошибка помощника');
       e.noVision = !!j.noVision;
@@ -1006,8 +1022,31 @@
     return f.name === 'run_command' ? args : f.name + ' ' + args;
   };
   const squeeze = (t, max) => (t.length > max ? t.slice(0, Math.round(max * 0.25)) + '\n…[часть шагов опущена]…\n' + t.slice(-Math.round(max * 0.7)) : t);
+  // Последние ответы модели как есть — прикладываются к сообщению об ошибке, чтобы было видно, что пошло не так.
+  const agentTrace = [];
+  const noteTrace = (j, calls) => {
+    agentTrace.push({ t: new Date().toISOString().slice(11, 19), finish: j.finish || '', ...(j.broken ? { broken: true } : {}), text: clip(String(j.rawText || (j.message || {}).content || ''), 700), calls: calls.map((c) => clip(((c.function || {}).name || '') + ' ' + JSON.stringify((c.function || {}).arguments || {}), 300)) });
+    if (agentTrace.length > 12) agentTrace.shift();
+  };
+  // Модель иногда вместо действия пишет человеку «код» или только обещает сделать. Возвращает, что ей ответить.
+  const ASKED_CODE = /код|скрипт|json|python|питон|макрос|script|html|css|svg|sql|vba|формул|lisp|лисп|выражени/i;
+  const NUDGE = '[Подсказка панели — автоматически] ';
+  const turnAsk = () => String((convo[turnStart] || {}).content || '').replace(AUTO_STATE, '');
+  const looksCode = (t) => /```[\s\S]*?(```|$)/.test(t) || /^\s*[[{][\s\S]*"[\w.-]+"\s*:/m.test(t);
+  function nudgeFor(j, content) {
+    if (j.finish === 'length') return NUDGE + 'Твой ответ не поместился и оборвался. Раздели работу на части: один короткий вызов инструмента за раз, без длинных списков и пояснений.';
+    if (j.broken) return NUDGE + 'Вызов инструмента написан с ошибкой и не выполнен. Вызови его ещё раз штатно: одно имя инструмента и правильные параметры, без пояснений вокруг.';
+    if (content && !/[а-яё]/i.test(content) && /[а-яё]/i.test(turnAsk())) return NUDGE + 'Пользователь этого не поймёт. Если собирался вызвать инструмент — вызови его штатно; если задача выполнена — напиши итог одной фразой по-русски.';
+    if (mode === 'act' && looksCode(content) && !ASKED_CODE.test(turnAsk())) return NUDGE + 'Пользователь не просил код и не сможет им воспользоваться. Сделай это сам инструментами (run_command) или, если задача уже выполнена, заверши одной фразой без кода.';
+    return '';
+  }
+  // «Сейчас добавлю лучи…» — и ни одного вызова: обещание без дела.
+  const promised = (t) => mode === 'act' && !/\?\s*$/.test(t) && /(^|[.!\n]\s*)(сейчас|теперь|далее|затем|приступаю|начинаю|начн[уё]|продолжаю|продолжу|перехожу|добавляю|добавлю|создаю|создам|рисую|нарисую|делаю|сделаю|исправляю|исправлю|выполняю|выполню)(?![а-яё])[^.!?\n]*[.…:!]*\s*$/i.test(t);
+
   async function runSteps() {
     const limit = agentSteps();
+    let nudges = 0;
+    let promiseNudged = false;
     turnEnd = 'open';
     for (let step = 0; ; step++) {
       if (stopRequested) { turnEnd = 'stopped'; msg('bot', 'Остановлено.'); break; }
@@ -1032,6 +1071,34 @@
           calls = inlineCalls(content);
           if (calls.length) content = content.replace(/\{[\s\S]*\}/, '').trim();
         }
+        noteTrace(j, calls);
+        if (calls.length) nudges = 0;
+        else {
+          const hint = nudgeFor(j, content);
+          if (hint) {
+            nudges += 1;
+            // Непонятный ответ человеку не показываем: он не для него.
+            if (nudges <= 3) {
+              convo.push({ role: 'assistant', content: clip(m.content || '', 1200) });
+              convo.push({ role: 'user', content: hint });
+              continue;
+            }
+            const d = msg('note', 'Модель несколько раз ответила непонятными командами вместо действия, поэтому я остановился. Всё сделанное осталось в документе. ');
+            const b = document.createElement('button');
+            b.className = 'st-mini';
+            b.textContent = 'Попробовать ещё раз';
+            b.onclick = () => { b.disabled = true; continueTurn(); };
+            d.appendChild(b);
+            break;
+          }
+          if (content && !promiseNudged && promised(content)) {
+            promiseNudged = true;
+            msg('bot', format(content));
+            convo.push({ role: 'assistant', content: m.content || '' });
+            convo.push({ role: 'user', content: NUDGE + 'Ты написал, что сделаешь, но инструмент не вызвал. Вызови его сейчас. Если всё уже готово — заверши одной фразой.' });
+            continue;
+          }
+        }
         // «Сделай», а модель всё равно ответила как в «Совете» — одна попытка её поправить.
         if (mode === 'act' && !calls.length && step === 0 && /режим\S*\s*«?Совет/i.test(content)) {
           convo.push({ role: 'assistant', content: m.content || '' });
@@ -1048,6 +1115,7 @@
           const fname = c.function && c.function.name;
           let a = (c.function && c.function.arguments) || {};
           if (typeof a === 'string') { try { a = JSON.parse(a || '{}'); } catch { a = {}; } }
+          if (a && Array.isArray(a.params) && !a.params.length) a.params = {};
           const sig = fname + ' ' + JSON.stringify(a || {});
           const times = (seen.get(sig) || 0) + 1;
           seen.set(sig, times);
@@ -2034,7 +2102,7 @@
     fonts.then((n) => { if (n) console.info('AI Чертежи: шрифтов загружено', n); });
   }
 
-  // >>> feedback-kit 1 >>> (общий для всех программ: правится в ai-word/studio/build/feedback-kit, ставится apply.py)
+  // >>> feedback-kit 2 >>> (общий для всех программ: правится в ai-word/studio/build/feedback-kit, ставится apply.py)
   // ------------------------------------------------------------------ жук и лампочка: сообщения разработчику
   // «Жук» — сообщить об ошибке (со снимком экрана), «лампочка» — предложить идею. Сообщения уходят в
   // api/feedback.php и видны разработчику на его странице; ответы приходят в «Мои обращения».
@@ -2049,15 +2117,135 @@
   const fbNoteError = (text) => { if (text) { fbErrors.push(new Date().toISOString().slice(11, 19) + ' ' + String(text).slice(0, 400)); if (fbErrors.length > 12) fbErrors.shift(); } };
   window.addEventListener('error', (e) => fbNoteError((e.message || 'ошибка') + (e.filename ? ' @ ' + String(e.filename).split('/').pop() + ':' + e.lineno : '')));
   window.addEventListener('unhandledrejection', (e) => fbNoteError('promise: ' + ((e.reason && (e.reason.message || e.reason)) || '')));
+  // Падение редактора (panic) видно только в консоли: холст просто замирает. Говорим об этом человеку.
+  const fbConsoleError = console.error.bind(console);
+  console.error = (...a) => {
+    fbConsoleError(...a);
+    try {
+      const t = a.map((x) => (x && x.message) || String(x)).join(' ');
+      if (/panicked at|RuntimeError: unreachable/.test(t)) { fbNoteError('редактор упал: ' + t.slice(0, 600)); fbCrashed(); }
+    } catch { /* журнал не должен мешать работе */ }
+  };
   let fbUnread = 0;
 
-  const fbFetch = (body) => fetch(FB_URL + (body ? '' : '?action=mine'), body
-    ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Studio': '1' }, body: JSON.stringify(body) }
-    : { credentials: 'same-origin', cache: 'no-store' }).then(async (r) => {
+  // Запрос к серверу сообщений. Ошибка несёт причину: login — кончился вход, big — сервер не принял такой размер,
+  // hard — повторять бесполезно (сервер понял запрос и отказал).
+  async function fbFetch(body) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 45000);
+    const fail = (text, extra) => Object.assign(new Error(text), extra);
+    let r;
+    try {
+      r = await fetch(FB_URL + (body ? '' : '?action=mine'), body
+        ? { method: 'POST', credentials: 'same-origin', signal: stop.signal, headers: { 'Content-Type': 'application/json', 'X-Studio': '1' }, body: JSON.stringify(body) }
+        : { credentials: 'same-origin', cache: 'no-store', signal: stop.signal });
+    } catch { throw fail(navigator.onLine === false ? 'нет сети' : 'сервер не ответил', { net: true }); } finally { clearTimeout(timer); }
     const j = await r.json().catch(() => null);
-    if (!j || !j.ok) throw new Error((j && j.error) || 'сервер ответил ' + r.status);
-    return j;
-  });
+    if (j && j.ok) return j;
+    if (r.status === 401 || (r.redirected && /login/i.test(r.url))) throw fail('закончился вход в систему', { login: true });
+    if (r.status === 413) throw fail('сообщение велико для сервера (413)', { big: true });
+    throw fail((j && j.error) || 'сервер ответил ' + r.status, { hard: r.status === 400, big: !j && r.status === 400 });
+  }
+
+  // ---- неотправленные сообщения. Лежат в браузере и уходят сами, как только сервер снова их принимает; ящик общий
+  // для всех наших программ (один сайт), поэтому сообщение дойдёт, даже если открыть потом другую программу.
+  const FB_BOX = 'ai.feedback.outbox';
+  let fbMemory = null;                                 // хранилище браузера недоступно или переполнено
+  const fbBox = () => { if (fbMemory) return fbMemory; try { const a = JSON.parse(localStorage.getItem(FB_BOX) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+  function fbBoxSave(list) {
+    fbMemory = null;
+    for (const cut of [0, 1]) {
+      try { localStorage.setItem(FB_BOX, JSON.stringify(cut ? list.map((x) => ({ ...x, body: { ...x.body, shot: '' } })) : list)); return; } catch { /* мало места — ещё раз без снимков */ }
+    }
+    fbMemory = list;
+  }
+  const fbDraft = (kind, text) => {
+    const key = 'ai.feedback.draft.' + FB_APP.id + '.' + kind;
+    try { if (text === undefined) return localStorage.getItem(key) || ''; if (text) localStorage.setItem(key, text); else localStorage.removeItem(key); } catch { /* без черновика */ }
+    return '';
+  };
+  let fbMe = '';
+
+  /** Уменьшает снимок так, чтобы всё сообщение прошло через обычный предел веб-сервера в 1 МБ. */
+  async function fbFit(b64, limit) {
+    let out = b64;
+    for (const [side, q] of [[1600, 0.62], [1280, 0.55], [1000, 0.45], [760, 0.4]]) {
+      if (!out || out.length <= limit) break;
+      out = await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, side / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', q).split(',')[1] || '');
+        };
+        img.onerror = () => resolve('');
+        img.src = 'data:image/jpeg;base64,' + b64;
+      });
+    }
+    return out && out.length <= limit ? out : '';
+  }
+
+  /** Отправляет сообщение; если мешает размер — ещё раз с маленьким снимком и без него. */
+  async function fbDeliver(body) {
+    try { return await fbFetch(body); } catch (e) {
+      if (!e.big && !(e.net && body.shot)) throw e;
+      if (body.shot) {
+        try { return await fbFetch({ ...body, shot: await fbFit(body.shot, 120000) }); } catch (e2) { if (!e2.big && !e2.net) throw e2; }
+      }
+      return fbFetch({ ...body, shot: '', chat: [], trace: [], meta: { ...body.meta, cut: 'снимок и разговор не прошли: ' + e.message } });
+    }
+  }
+
+  let fbFlushing = false;
+  async function fbFlush(loud) {
+    if (fbFlushing || !FB_URL) return;
+    const wait = fbBox();
+    if (!wait.length) return;
+    fbFlushing = true;
+    let sent = 0;
+    try {
+      for (const it of wait) {
+        if (it.me && fbMe && it.me !== fbMe) continue;   // писал другой человек за этим же компьютером
+        try {
+          await fbDeliver({ ...it.body, meta: { ...it.body.meta, delayed: `написано ${it.at}, не уходило: ${it.why} (попыток: ${it.tries})` } });
+          sent += 1;
+          fbBoxSave(fbBox().filter((x) => x.body.cid !== it.body.cid));
+        } catch (e) {
+          fbBoxSave(fbBox().map((x) => (x.body.cid === it.body.cid ? { ...x, tries: x.tries + 1, why: e.message } : x)).filter((x) => !(e.hard && x.body.cid === it.body.cid && x.tries > 5)));
+          if (loud) toast('Пока не отправляется: ' + e.message, true);
+          break;
+        }
+      }
+    } finally { fbFlushing = false; }
+    if (sent) toast(sent === 1 ? 'Сохранённое сообщение отправлено' : 'Сохранённые сообщения отправлены: ' + sent);
+  }
+
+  let fbCrashShown = false;
+  function fbCrashed() {
+    if (fbCrashShown || !FB_URL) return;
+    fbCrashShown = true;
+    root.classList.add('st-fb-late');
+    const bar = document.createElement('div');
+    bar.className = 'st-fb-crash';
+    bar.setAttribute('role', 'alert');
+    bar.innerHTML = '<span><b>Редактор остановился из-за внутренней ошибки.</b> Расскажите, что вы делали перед этим, — так мы её исправим.</span><button data-c="bug" class="st-fb-primary">Сообщить</button><button data-c="again">Перезагрузить</button><button data-c="hide" aria-label="Скрыть">×</button>';
+    bar.onclick = (e) => {
+      const c = e.target.closest('[data-c]');
+      if (!c) return;
+      if (c.dataset.c === 'bug') fbOpen('bug');
+      else if (c.dataset.c === 'again') location.reload();
+      else bar.remove();
+    };
+    root.appendChild(bar);
+  }
+
+  /** Разговор с помощником, как его видел человек, — последние реплики и шаги. */
+  const fbChat = () => [...root.querySelectorAll('.st-msg, .st-act')].slice(-24).map((e) => ({
+    who: e.classList.contains('user') ? 'человек' : e.classList.contains('st-act') ? (e.classList.contains('fail') ? 'шаг (ошибка)' : 'шаг') : e.classList.contains('err') ? 'ошибка' : 'помощник',
+    text: e.textContent.trim().slice(0, 900),
+  })).filter((x) => x.text);
 
   /** Снимок окна редактора покрупнее, чем для модели: на нём должны читаться подписи. */
   async function fbShot() {
@@ -2103,7 +2291,8 @@
     box.setAttribute('aria-label', label);
     box.innerHTML = `<div class="st-fb-box">${html}</div>`;
     const close = () => box.remove();
-    box.addEventListener('mousedown', (e) => { if (e.target === box) close(); });
+    // Щелчок мимо окна закрывает его, только если терять нечего.
+    box.addEventListener('mousedown', (e) => { const t = box.querySelector('textarea'); if (e.target === box && !(t && t.value.trim())) close(); });
     box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') close(); });
     box.addEventListener('keyup', (e) => e.stopPropagation());
     box.addEventListener('keypress', (e) => e.stopPropagation());
@@ -2120,7 +2309,9 @@
       <textarea data-fb="text" rows="5" maxlength="6000" placeholder="${bug ? 'Что вы делали и что пошло не так? Чем подробнее, тем быстрее исправим.' : 'Чего не хватает или что сделать удобнее?'}"></textarea>
       <label class="st-fb-check"><input type="checkbox" data-fb="withShot" ${bug ? 'checked' : ''}> Приложить снимок экрана</label>
       <div class="st-fb-shot" data-fb="shot"><span>Делаю снимок…</span></div>
-      <p class="st-fb-hint">Сообщение${bug ? ', снимок и сведения о браузере' : ''} получит разработчик ${esc(FB_APP.name)}. Если на экране документ, который нельзя показывать посторонним, снимите галочку.</p>
+      <label class="st-fb-check" data-fb="chatRow" hidden><input type="checkbox" data-fb="withChat" ${bug ? 'checked' : ''}> Приложить разговор с помощником (последние сообщения)</label>
+      <p class="st-fb-hint">Сообщение${bug ? ', снимок и сведения о браузере' : ''} получит разработчик ${esc(FB_APP.name)}. Если на экране или в разговоре есть то, что нельзя показывать посторонним, снимите галочки.</p>
+      <p class="st-fb-err" data-fb="err" hidden></p>
       <div class="st-fb-actions"><button data-fb="mine" class="st-fb-link">Мои обращения</button><span></span><button data-fb="close">Отмена</button><button data-fb="send" class="st-fb-primary">Отправить</button></div>`,
     bug ? 'Сообщить об ошибке' : 'Предложить идею');
     const q = (name) => box.querySelector(`[data-fb="${name}"]`);
@@ -2131,7 +2322,12 @@
       if (on) q('shot').innerHTML = shot ? `<img alt="Снимок экрана" src="data:image/jpeg;base64,${shot}">` : (shot === false ? '<span>Снимок сделать не удалось — опишите словами, что на экране.</span>' : '<span>Делаю снимок…</span>');
     };
     showShot();
-    fbShot().then((s) => { shot = s || false; if (box.isConnected) showShot(); });
+    // Снимок не должен задерживать отправку: редактор мог и зависнуть.
+    withTimeout(fbShot(), 12000, 'снимок').catch(() => null).then((s) => (s ? fbFit(s, 560000) : null)).then((s) => { shot = s || false; if (box.isConnected) showShot(); });
+    const chat = fbChat();
+    q('chatRow').hidden = !chat.length;
+    q('text').value = fbDraft(kind);
+    q('text').oninput = () => fbDraft(kind, q('text').value.trim());
     q('withShot').onchange = showShot;
     box.querySelectorAll('[data-fb="close"]').forEach((b) => { b.onclick = close; });
     q('mine').onclick = () => { close(); fbMine(); };
@@ -2140,22 +2336,36 @@
       if (text.length < 3) { q('text').focus(); toast('Напишите пару слов', true); return; }
       q('send').disabled = true;
       q('send').textContent = 'Отправляю…';
+      q('err').hidden = true;
+      const talk = q('withChat').checked && chat.length;
+      const body = {
+        action: 'send', kind, text, app: FB_APP.id, appName: FB_APP.name, cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
+        build: document.documentElement.dataset.build || '',
+        shot: q('withShot').checked && shot ? shot : '',
+        chat: talk ? chat : [],
+        trace: talk && typeof agentTrace !== 'undefined' ? agentTrace.slice(-8) : [],
+        meta: fbMeta(),
+      };
       try {
-        const j = await fbFetch({
-          action: 'send', kind, text, app: FB_APP.id, appName: FB_APP.name,
-          build: document.documentElement.dataset.build || '',
-          shot: q('withShot').checked && shot ? shot : '',
-          meta: fbMeta(),
-        });
+        await fbDeliver(body);
         close();
         toast(bug ? 'Спасибо! Сообщение об ошибке отправлено' : 'Спасибо! Идея отправлена');
-        fbErrors.length = 0;
-        void j;
       } catch (e) {
-        q('send').disabled = false;
-        q('send').textContent = 'Отправить';
-        toast('Не отправилось: ' + e.message, true);
+        if (e.hard) {
+          q('send').disabled = false;
+          q('send').textContent = 'Отправить';
+          q('err').textContent = 'Не отправилось: ' + e.message;
+          q('err').hidden = false;
+          return;
+        }
+        fbBoxSave([...fbBox(), { me: fbMe, at: new Date().toLocaleString('ru-RU'), tries: 1, why: e.message, body }].slice(-20));
+        box.querySelector('.st-fb-box').innerHTML = `<div class="st-fb-head"><b>Сообщение сохранено</b></div>
+          <p>Сейчас оно не ушло: ${esc(e.message)}. Ничего писать заново не нужно — отправлю само, ${e.login ? 'как только вы снова войдёте в систему' : 'как только сервер его примет'}.</p>
+          <div class="st-fb-actions">${e.login ? '<a href="/login" target="_blank" rel="noopener">Войти в новой вкладке</a>' : ''}<span></span><button data-fb="ok" class="st-fb-primary">Понятно</button></div>`;
+        box.querySelector('[data-fb="ok"]').onclick = close;
       }
+      fbDraft(kind, '');
+      fbErrors.length = 0;
     };
     setTimeout(() => q('text').focus(), 30);
   }
@@ -2170,20 +2380,22 @@
     box.querySelector('[data-fb="bug"]').onclick = () => { close(); fbOpen('bug'); };
     box.querySelector('[data-fb="idea"]').onclick = () => { close(); fbOpen('idea'); };
     const list = box.querySelector('[data-fb="list"]');
+    const waiting = () => fbBox().map((x) => `<div class="st-fb-item"><div class="st-fb-meta"><span>${esc(x.body.appName || '')} · ${esc(x.at)}</span><span class="st-fb-state question">Ждёт отправки: ${esc(x.why)}</span></div><div class="st-fb-text">${esc(x.body.text)}</div></div>`).join('');
     try {
+      await fbFlush(true);
       const j = await fbFetch();
       const day = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }); };
-      list.innerHTML = j.items.length ? j.items.map((it) => `
+      list.innerHTML = waiting() + (j.items.length ? j.items.map((it) => `
         <div class="st-fb-item${it.reply && !it.replySeen ? ' fresh' : ''}">
           <div class="st-fb-meta"><span class="st-fb-ico ${it.kind === 'idea' ? 'idea' : 'bug'}">${FB_ICON[it.kind === 'idea' ? 'idea' : 'bug']}</span><span>${esc(it.appName || '')} · ${esc(day(it.created))}</span>
             <span class="st-fb-state${it.reply ? ' ' + esc(it.reply.status) : ''}">${it.reply ? esc(j.statuses[it.reply.status] || 'Ответ') : 'Получено, ждёт ответа'}</span></div>
           <div class="st-fb-text">${esc(it.text)}</div>
           ${it.reply && (it.reply.text || it.reply.build) ? `<div class="st-fb-reply"><b>Ответ разработчика${it.reply.build ? ' · ' + esc(it.reply.build) : ''}</b>${esc(it.reply.text || '')}</div>` : ''}
-        </div>`).join('') : '<p class="st-fb-hint">Пока ничего. Нашли ошибку — нажмите «жука», есть идея — «лампочку»: сообщение уйдёт разработчику, а ответ появится здесь.</p>';
+        </div>`).join('') : fbBox().length ? '' : '<p class="st-fb-hint">Пока ничего. Нашли ошибку — нажмите «жука», есть идея — «лампочку»: сообщение уйдёт разработчику, а ответ появится здесь.</p>');
       const fresh = j.items.filter((it) => it.reply && !it.replySeen).map((it) => it.id);
       if (fresh.length) fbFetch({ action: 'seen', ids: fresh }).then(() => fbBadge(0)).catch(() => {});
     } catch (e) {
-      list.innerHTML = `<p class="st-fb-hint">Не удалось загрузить: ${esc(e.message)}</p>`;
+      list.innerHTML = waiting() + `<p class="st-fb-hint">Не удалось загрузить: ${esc(e.message)}</p>`;
     }
   }
 
@@ -2195,6 +2407,8 @@
   function fbCheck() {
     if (!FB_URL || document.hidden) return;
     fbFetch().then((j) => {
+      fbMe = j.me || fbMe;
+      fbFlush();
       const was = fbUnread;
       fbBadge(j.unread || 0);
       if (j.unread > was) toast(j.unread === 1 ? 'Разработчик ответил на ваше обращение' : 'Есть ответы на ваши обращения');
@@ -2228,6 +2442,11 @@
     });
     setTimeout(fbCheck, 4000);
     setInterval(fbCheck, 10 * 60 * 1000);
+    // Неотправленное — чаще: каждую минуту, при возвращении на вкладку и когда появилась сеть.
+    setInterval(() => { if (fbBox().length) fbFlush(); }, 60000);
+    for (const ev of ['online', 'focus']) window.addEventListener(ev, () => { if (fbBox().length) fbFlush(); });
+    // Редактор так и не загрузился — «жук» нужен именно сейчас.
+    setTimeout(() => { if (!root.classList.contains('ready')) root.classList.add('st-fb-late'); }, 25000);
   })(0);
   // <<< feedback-kit <<<
 
