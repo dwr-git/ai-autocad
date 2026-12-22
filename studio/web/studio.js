@@ -49,8 +49,10 @@
   // остановился, редактор не открывает файл и пишет, что он повреждён. Если проверка не запустилась
   // (нет модуля или Worker) или идёт дольше 2 минут — файл открывается как обычно.
   window.aiautocadCheckDwg = (name, bytes) => new Promise((resolve) => {
-    const app = window.__aiautocadApp;
-    if (!app || !app.module || !app.loader || typeof Worker !== 'function') { resolve(''); return; }
+    // Модуль редактора — тот же, что загрузила страница (index.html сборки).
+    const link = [...document.querySelectorAll('link[rel="modulepreload"]')].map((l) => l.href).find((h) => /ai-autocad-[\w-]+\.js(\?|$)/.test(h));
+    if (!link || typeof Worker !== 'function') { resolve(''); return; }
+    const app = { loader: link, module: link.replace(/\.js(\?.*)?$/, '_bg.wasm') };
     let worker;
     try { worker = new Worker(new URL('studio/dwgcheck.js', document.baseURI), { type: 'module' }); } catch { resolve(''); return; }
     let ready = false;
@@ -107,6 +109,12 @@
       request: (method, params) => g.request(method, params ?? {}),
       screenshot: async () => { try { return await g.screenshot(); } catch { return g.request('ui.screenshot', {}); } },
       open: async (name, bytes) => { c.dispatchEvent(new CustomEvent('cadcraft:open', { detail: { name, bytes } })); },
+      // Шрифты для текстовых стилей (TrueType, OpenType, SHX): мост — studio/bridge/studio_bridge.rs.
+      addFont: (name, bytes) => {
+        const n = window.__aiautocadNative;
+        if (!n || typeof n.addFont !== 'function') return { families: [] };
+        return { families: n.addFont(String(name), bytes) ? [String(name)] : [] };
+      },
       takesSaves: true,
     };
     return window.aiautocad;
@@ -582,7 +590,10 @@
     menu.innerHTML = '<div class="st-menu-title">Шагов подряд в «Сделай»</div>'
       + STEP_CHOICES.map((n) => `<button role="menuitemradio" aria-checked="${n === cur}" data-steps="${n}">${n ? n : 'Без ограничений'}</button>`).join('')
       + '<hr><label class="st-menu-check"><input type="checkbox" data-k="agentConfirm"' + (askBeforeRisky() ? ' checked' : '') + '><span>Спрашивать перед удалением, закрытием и сбросом</span></label>'
-      + '<label class="st-menu-check"><input type="checkbox" data-k="agentLook"' + (store.get('agentLook', true) ? ' checked' : '') + '><span>Смотреть на результат после каждой серии шагов (если включён «глаз»)</span></label>';
+      + '<label class="st-menu-check"><input type="checkbox" data-k="agentLook"' + (store.get('agentLook', true) ? ' checked' : '') + '><span>Смотреть на результат после каждой серии шагов (если включён «глаз»)</span></label>'
+      + (typeof window.queryLocalFonts === 'function' ? '<button class="st-mini" data-fonts>Подключить шрифты моего компьютера</button>' : '');
+    const fontsBtn = menu.querySelector('[data-fonts]');
+    if (fontsBtn) fontsBtn.onclick = () => WebFonts.local().then(fontsChanged);
     menu.querySelectorAll('[data-steps]').forEach((b) => { b.onclick = () => { store.set('agentSteps', Number(b.dataset.steps)); renderAgentMenu(); }; });
     menu.querySelectorAll('input[data-k]').forEach((c) => { c.onchange = () => store.set(c.dataset.k, c.checked); });
   }
@@ -1523,40 +1534,6 @@
     return { start, show, save, stem, current: () => server, forget: () => { server = null; }, isServer: (p) => !!p && known.has(p), download };
   })();
 
-  // ------------------------------------------------------------------ шрифты
-  // Метрически совместимые открытые шрифты (fonts/manifest.json: Liberation вместо Arial, Times New Roman
-  // и Courier New; в них есть кириллица) и шрифты организации с сервера (api/files.php?action=fonts:
-  // TrueType и чертёжные SHX): надписи на чертежах рисуются ими.
-  const Fonts = (() => {
-    let loaded = 0;
-    async function add(name, url) {
-      const r = await fetch(url, { credentials: 'same-origin' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      if (typeof VC().addFont !== 'function') return; // шрифты свежий редактор берёт сам (свои и системные)
-      const res = await VC().addFont(name, new Uint8Array(await r.arrayBuffer()));
-      if (res && res.faces) loaded += res.faces;
-    }
-    async function start() {
-      // Сначала шрифты организации (настоящие гарнитуры и SHX), потом открытые двойники.
-      try {
-        const j = await (await fetch(CFG.files + '?action=fonts', { credentials: 'same-origin', cache: 'no-store' })).json();
-        for (const f of (j && j.ok && j.fonts) || []) {
-          await add(f.name, CFG.files + '?action=font&name=' + encodeURIComponent(f.name)).catch((e) => console.warn('AI Чертежи: шрифт ' + f.name, e));
-        }
-      } catch { /* нет входа или сервера — только двойники */ }
-      try {
-        const m = await (await fetch(CFG.fonts, { cache: 'no-cache' })).json();
-        for (const f of (m && m.fonts) || []) {
-          await add(f.file, 'fonts/' + encodeURIComponent(f.file)).catch((e) => console.warn('AI Чертежи: шрифт ' + f.file, e));
-        }
-      } catch { /* сборка без шрифтов */ }
-      // Открытые чертежи перерисовываются с новыми шрифтами.
-      if (loaded) await PC.exec('regenall').catch(() => {});
-      return loaded;
-    }
-    return { start, faces: () => loaded };
-  })();
-
   // ------------------------------------------------------------------ быстрые задачи
   const needDoc = async () => {
     let n = 0;
@@ -2076,6 +2053,67 @@
     status();
   }
 
+  // Открытые чертежи перерисовываются с новыми шрифтами.
+  const fontsChanged = () => PC.exec('regenall').catch(() => {});
+  // >>> webfonts-kit 1 >>> (общий для программ, где шрифты передаёт страница: правится в work/kit/webfonts.js)
+  // ------------------------------------------------------------------ шрифты
+  // В браузере нет системных шрифтов. Страница передаёт редактору: шрифты организации с сервера, открытые шрифты сборки
+  // (двойники Calibri, Arial, Times New Roman…), а после разрешения — шрифты этого компьютера.
+  const WebFonts = (() => {
+    const add = async (name, bytes) => { try { const v = VC(); const r = v && v.addFont ? await v.addFont(name, bytes) : null; return (r && r.families) || []; } catch (e) { console.warn('шрифт ' + name, e); return []; } };
+    const get = async (url) => { const r = await fetch(url, { credentials: 'same-origin' }); if (!r.ok) throw new Error('HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer()); };
+    // Файлы скачиваются вместе, а передаются сразу все: редактор пересобирает шрифты один раз, без мигания.
+    async function pack(list) {
+      const got = await Promise.all(list.map(([name, url]) => get(url).then((b) => [name, b], (e) => { console.warn('шрифт ' + name, e); return null; })));
+      const out = [];
+      for (const [name, b] of got.filter(Boolean)) out.push(...await add(name, b));
+      return out;
+    }
+    async function start() {
+      const loaded = [];
+      try {
+        const j = await (await fetch(CFG.files + '?action=fonts', { credentials: 'same-origin', cache: 'no-store' })).json();
+        loaded.push(...await pack(((j && j.ok && j.fonts) || []).map((f) => [f.name, CFG.files + '?action=font&name=' + encodeURIComponent(f.name)])));
+      } catch { /* нет входа или сервера — только шрифты сборки */ }
+      try {
+        const m = await (await fetch('fonts/manifest.json', { cache: 'no-cache' })).json();
+        loaded.push(...await pack(((m && m.fonts) || []).map((f) => [f.file, 'fonts/' + encodeURIComponent(f.file)])));
+      } catch { /* сборка без шрифтов */ }
+      try {
+        if (typeof window.queryLocalFonts === 'function' && (await navigator.permissions.query({ name: 'local-fonts' })).state === 'granted') await local(true);
+      } catch { /* браузер без доступа к шрифтам */ }
+      return loaded;
+    }
+    // Шрифты компьютера: сначала привычные для документов, потом остальные — пока хватает памяти.
+    const FIRST = /^(arial|calibri|cambria|candara|century|consolas|constantia|corbel|courier|franklin|garamond|georgia|gost|isocpeur|isocteur|segoe ui|tahoma|times|trebuchet|verdana|aptos|bahnschrift|book antiqua|bookman|palatino|impact|comic sans|roboto|pt |open sans|montserrat|helvetica|futura|din)/i;
+    const SKIP = /emoji|symbol|mdl2|fluent|wingdings|webdings|marlett|assets|hololens|noto sans cjk|yu gothic|ms gothic|simsun|mingliu|malgun|meiryo|jhenghei|yahei|nirmala|leelawadee|gadugi|ebrima|myanmar|sylfaen/i;
+    const MAX_BYTES = 160 << 20;
+    async function local(quiet) {
+      if (typeof window.queryLocalFonts !== 'function') { toast('Этот браузер не показывает сайтам шрифты компьютера. Откройте в Chrome, Edge или Яндекс Браузере.', true); return []; }
+      let faces = [];
+      try { faces = await window.queryLocalFonts(); } catch (e) { if (!quiet) toast('Браузер не дал доступ к шрифтам: ' + (e.message || e), true); return []; }
+      const good = faces.filter((f) => !SKIP.test(f.family));
+      const order = [...good.filter((f) => FIRST.test(f.family)), ...good.filter((f) => !FIRST.test(f.family))];
+      if (!order.length) { if (!quiet) toast('Разрешите сайту доступ к шрифтам (значок слева от адреса) и нажмите ещё раз.', true); return []; }
+      if (!quiet) toast('Загружаю шрифты компьютера…');
+      const families = new Set(); let total = 0; const batch = [];
+      for (const f of order) {
+        if (total > MAX_BYTES) break;
+        try {
+          const blob = await f.blob();
+          if (!blob.size || blob.size > (24 << 20)) continue;
+          total += blob.size;
+          batch.push([f.postscriptName + '.ttf', new Uint8Array(await blob.arrayBuffer()), f.family]);
+        } catch { /* файл не прочитался — берём следующий */ }
+      }
+      for (const [name, bytes, family] of batch) { await add('pc-' + name, bytes); families.add(family); }
+      if (!quiet) toast(`Подключено шрифтов: ${families.size}. Они есть в списке «Шрифт».`);
+      return [...families];
+    }
+    return { start, local };
+  })();
+  // <<< webfonts-kit <<<
+
   async function boot() {
     mount();
     // Ждём, пока WebAssembly загрузится и поставит window.aiautocad, а редактор запустится и начнёт отвечать.
@@ -2088,7 +2126,7 @@
     const saved = store.get('theme', 'brand');
     setTheme(saved);
     // Шрифты — до того, как пользователь откроет чертёж (открытые потом перерисуются).
-    const fonts = Fonts.start();
+    const fonts = WebFonts.start();
     await sleep(300);
     root.classList.add('ready');
     if (store.get('open', CFG.openOnStart)) {
@@ -2099,7 +2137,7 @@
     commands().catch(() => {});
     watchTheme();
     Gallery.start();
-    fonts.then((n) => { if (n) console.info('AI Чертежи: шрифтов загружено', n); });
+    fonts.then((n) => { if (n.length) { console.info('AI Чертежи: шрифтов загружено', n.length); return fontsChanged(); } return null; });
   }
 
   // >>> feedback-kit 2 >>> (общий для всех программ: правится в ai-word/studio/build/feedback-kit, ставится apply.py)

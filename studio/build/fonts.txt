@@ -1,0 +1,25 @@
+# Шрифты с кириллицей для редактора: семейство | начертание | файл в google/fonts (на зафиксированной ревизии) | sha256
+# Все — SIL OFL 1.1; файл OFL.txt каждого семейства кладётся рядом.
+revision ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
+Lobster | Regular | ofl/lobster/Lobster-Regular.ttf | d6568e697fd50cedc0be04d8aae4127fe95add607e7bff954ca88604be80c205
+Pacifico | Regular | ofl/pacifico/Pacifico-Regular.ttf | 5b6c0d5334a7bf77dea52b975c5a0c408878c0f7115ed5b6fb151f634b7bf701
+Marck Script | Regular | ofl/marckscript/MarckScript-Regular.ttf | 504de8cc6f919163bc9afb67b9bc208d258230c5e8d00cb82ec52474f9fafc3b
+Russo One | Regular | ofl/russoone/RussoOne-Regular.ttf | bc0abcc660bd8b7ad3000ecb2898a27c58a29a50f7ec81652fa12e75148d09df
+Bad Script | Regular | ofl/badscript/BadScript-Regular.ttf | 40ec737eee65ec4efbc24ae636fa31d7d84d1ccca83ab54cd555edb72cb3eaf0
+Yeseva One | Regular | ofl/yesevaone/YesevaOne-Regular.ttf | 88362b33820f0011e163e67b1d570fecd442aa8c05eaac89d5162f9c40d9dac3
+Poiret One | Regular | ofl/poiretone/PoiretOne-Regular.ttf | 457f2d03263f58e5a6dbcc1b607b10dff6581e7cf9c4ebdf330ec3e6772a3558
+Press Start 2P | Regular | ofl/pressstart2p/PressStart2P-Regular.ttf | 034c77f1f05ec89421e4a63f0e3a4ca1ecf852cc6d2bf611f126f275728e017d
+Amatic SC | Regular | ofl/amaticsc/AmaticSC-Regular.ttf | 513a76f96d39a5366bd27c258674aaea35ee51c42b8f3060387f74649ee8c8aa
+Amatic SC | Bold | ofl/amaticsc/AmaticSC-Bold.ttf | d367beadee66efbb657d24d3d8f30f3b60633e9d5c8ded7385541cf775cabb4d
+Neucha | Regular | ofl/neucha/Neucha.ttf | 7927bd6ce090fa032857dcbc3ad0e8b765c462d0a72a8779068132496b4e087d
+PT Sans | Regular | ofl/ptsans/PT_Sans-Web-Regular.ttf | 9cc831490532009bae2b3ce0d39c62adfc889060beb421593bfd9d2396d0f10a
+PT Sans | Bold | ofl/ptsans/PT_Sans-Web-Bold.ttf | 3128bd5ecf01816e59a23d54c57a7a6b14615b07db53ff277c77376010265b05
+PT Sans | Italic | ofl/ptsans/PT_Sans-Web-Italic.ttf | 5a90fe2d0cd798700935240580bdcc12c0ffc9102c0c7163b3418e13bc21debd
+PT Serif | Regular | ofl/ptserif/PT_Serif-Web-Regular.ttf | a4951fade06ff8f09b7673aa81ffb65a8cd409e24d3289a6dc670bc4dda2557a
+PT Serif | Bold | ofl/ptserif/PT_Serif-Web-Bold.ttf | 038ba7336bd7ea14f12ad155bed51a4345cac5153275d521dec3ba04021c526e
+PT Serif | Italic | ofl/ptserif/PT_Serif-Web-Italic.ttf | f57e95ff9dc85691a3b2e193f2028db36f6663939a46c0fc4f286d618b80b7ce
+Oswald | Variable | ofl/oswald/Oswald[wght].ttf | 5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817
+Comfortaa | Variable | ofl/comfortaa/Comfortaa[wght].ttf | 0fc3f45dc48b614db9c39181502544b37217ecbf8bee2fb35886992bc96c5bd3
+Caveat | Variable | ofl/caveat/Caveat[wght].ttf | 0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988
+Rubik | Variable | ofl/rubik/Rubik[wght].ttf | 1b3a7437ba2af80e465e773ed60c5036d1ba6ace492d89046dbcf18fb31e4e88
+Unbounded | Variable | ofl/unbounded/Unbounded[wght].ttf | 323b511be380c8d474ef030686b71aedde501f8d9cd46da558b7c40454372c3f
