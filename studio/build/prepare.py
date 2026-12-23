@@ -247,6 +247,7 @@ edit(U + 'framework.rs', 'let root = RootEnv::new().mode(mode).scale(Scale::new(
         }
 """, 'фирменная тема: корень')
 edit(W + 'main.rs', '            self.0.raw_input_hook(ctx, raw);\n', '            if cadcraft_ui_egui::dwr_theme::set(' + PAGE_BRAND + ') {\n                cadcraft_ui_egui::theme::apply(ctx, cadcraft_ui_egui::theme::active(), false);\n                ctx.request_repaint();\n            }\n            self.0.raw_input_hook(ctx, raw);\n', 'фирменная тема: со страницы')
+edit(U + 'theme.rs', '    v.menu_corner_radius = egui::CornerRadius::same(5);\n    v\n', '    v.menu_corner_radius = egui::CornerRadius::same(5);\n    crate::dwr_theme::visuals(&mut v);\n    v\n', 'фирменная тема: заголовки окон')
 
 print('prepare.py:', NAME)
 for d in done:

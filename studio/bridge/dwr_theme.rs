@@ -125,6 +125,30 @@ pub fn auto(c: Color32) -> Color32 {
     }
 }
 
+/// Стиль egui: то, что программа не задала сама (заголовки окон, открытые списки), остаётся серым из набора
+/// egui — эти серые тоже получают оттенок панели. Цвета, которые программа уже задала, не меняются.
+pub fn visuals(v: &mut egui::Visuals) {
+    if !on() || !v.dark_mode {
+        return;
+    }
+    let grey = |c: &mut Color32| {
+        if c.r() == c.g() && c.g() == c.b() {
+            *c = surface(*c);
+        }
+    };
+    for w in [&mut v.widgets.noninteractive, &mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.open] {
+        grey(&mut w.bg_fill);
+        grey(&mut w.weak_bg_fill);
+        grey(&mut w.bg_stroke.color);
+    }
+    grey(&mut v.window_fill);
+    grey(&mut v.panel_fill);
+    grey(&mut v.faint_bg_color);
+    grey(&mut v.extreme_bg_color);
+    grey(&mut v.code_bg_color);
+    grey(&mut v.window_stroke.color);
+}
+
 fn on_rgba(c: Rgba, f: fn(Color32) -> Color32) -> Rgba {
     let [r, g, b, a] = c.0;
     Rgba(f(Color32::from_rgba_unmultiplied(r, g, b, a)).to_srgba_unmultiplied())
@@ -172,6 +196,8 @@ pub fn recolor(def: &mut ThemeDef) {
     for (t, c) in &mut def.pins.dark.colors {
         *c = token(*t, *c);
     }
+    // Подписи-ссылки: цвет, посчитанный из зерна акцента, на тёмно-синем читался бы плохо.
+    def.pins.dark.colors.entry(ColorToken::AccentText).or_insert(Rgba([0xB0, 0xB2, 0xFA, 0xFF]));
     for app in def.apps.values_mut() {
         for (t, c) in &mut app.pins.dark.colors {
             *c = token(*t, *c);
