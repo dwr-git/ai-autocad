@@ -522,6 +522,68 @@ function studio_llm_history_as_text(array $messages): array
     return $messages;
 }
 
+/**
+ * Описания инструментов в виде, который переживает посредника перед моделью. Шлюз на PHP или Python читает
+ * запрос и пишет его заново, и пустой объект {} превращается в пустой список []. Строгий сервер (vLLM) такой
+ * запрос отвергает: «invalid 'parameters' schema: [] is not of type 'object'». Поэтому пустых объектов не шлём.
+ */
+function studio_llm_wire($v, string $key = '')
+{
+    if ($v instanceof stdClass) {
+        $v = (array)$v;
+        if ($v === []) {
+            return $key === 'properties'
+                ? ['note' => ['type' => 'string', 'description' => 'Необязательно: зачем этот вызов']]
+                : ['description' => 'Любое значение'];
+        }
+    }
+    if (!is_array($v)) {
+        return $v;
+    }
+    foreach ($v as $k => $x) {
+        $v[$k] = studio_llm_wire($x, (string)$k);
+    }
+    return $v;
+}
+
+/** То же для прошлых вызовов в истории: вызов без аргументов уходит с пустой заметкой. */
+function studio_llm_wire_history(array $messages): array
+{
+    foreach ($messages as $i => $m) {
+        foreach ((array)($m['tool_calls'] ?? []) as $n => $c) {
+            $args = $c['function']['arguments'] ?? null;
+            if ($args === null || $args === [] || $args === '{}' || $args === '' || ($args instanceof stdClass && !(array)$args)) {
+                $messages[$i]['tool_calls'][$n]['function']['arguments'] = ['note' => ''];
+            }
+        }
+    }
+    return $messages;
+}
+
+/** Серверу не понравилось само описание инструментов: повторяем просьбу, описав их текстом. */
+function studio_llm_bad_tools_error(string $err): bool
+{
+    return (bool)preg_match('/invalid .{0,12}parameters.{0,12} schema|tools?\b.{0,60}(invalid|validation|is not of type)|Failed validating/is', $err);
+}
+
+/** Ошибка модели словами для человека; подробности показываются отдельно. */
+function studio_llm_error_text(int $http, string $err): string
+{
+    if ($http === 401 || $http === 403) {
+        return 'Модель не пустила помощника: проверьте ключ доступа к ней.';
+    }
+    if ($http === 429) {
+        return 'Модель сейчас перегружена. Подождите минуту и повторите просьбу.';
+    }
+    if (preg_match('/context|too long|maximum.{0,20}(length|tokens)/i', $err)) {
+        return 'Разговор стал слишком длинным для модели. Нажмите «Новый разговор» и повторите просьбу.';
+    }
+    if ($http >= 500) {
+        return 'Модель сейчас не отвечает. Попробуйте ещё раз через минуту.';
+    }
+    return 'Помощник не смог выполнить просьбу: модель не приняла запрос. Попробуйте ещё раз; если повторится, нажмите «Ошибка» внизу.';
+}
+
 /** Сервер явно отказался принимать инструменты? */
 function studio_llm_no_tools_error(string $err): bool
 {
@@ -538,6 +600,8 @@ function studio_llm_chat(array &$cfg, array $messages, array $tools, array $opt,
 {
     $noTools = studio_llm_cache_get('notools|' . $cfg['url'] . '|' . $cfg['model'], 86400) !== null;
     $textTools = false;
+    $tools = studio_llm_wire($tools, 'tools');
+    $messages = studio_llm_wire_history($messages);
     if ($tools && $noTools) {
         $messages = studio_llm_history_as_text($messages);
         $messages[0]['content'] = (string)$messages[0]['content'] . studio_llm_text_tools_prompt($tools);
@@ -607,8 +671,9 @@ function studio_llm_chat(array &$cfg, array $messages, array $tools, array $opt,
             $err = $res;
         }
         // Сервер не принимает инструменты — запоминаем и повторяем с текстовым протоколом.
-        if ($tools && studio_llm_no_tools_error($err)) {
-            studio_llm_cache_put('notools|' . $cfg['url'] . '|' . $cfg['model'], ['since' => time()]);
+        $badTools = $tools && studio_llm_bad_tools_error($err);
+        if ($tools && ($badTools || studio_llm_no_tools_error($err))) {
+            if (!$badTools) studio_llm_cache_put('notools|' . $cfg['url'] . '|' . $cfg['model'], ['since' => time()]);
             $messages = studio_llm_history_as_text($messages);
             $messages[0]['content'] = (string)$messages[0]['content'] . studio_llm_text_tools_prompt($tools);
             $tools = [];

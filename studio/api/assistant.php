@@ -282,12 +282,12 @@ if (!$r['ok']) {
         studio_fail(400, "Модель «{$LLM['model']}» не принимает картинки. Выключите «глаз» в панели или укажите мультимодальную модель в AI_AUTOCAD_MODEL.", ['noVision' => true]);
     }
     if (preg_match('/not found|does not exist|unknown model|no such model/i', $err)) {
-        studio_fail(502, "Модели «{$LLM['model']}» нет на сервере модели{$where}. Проверьте имя модели в .env.");
+        studio_fail(502, "Помощник настроен на модель, которой нет на сервере. Сообщите администратору.\n\nПодробности: модели «{$LLM['model']}» нет{$where}. Проверьте имя модели в .env.");
     }
     if ((int)$r['http'] === 0) {
-        studio_fail(502, 'Модель недоступна: ' . $err . $where);
+        studio_fail(502, "Модель сейчас недоступна. Попробуйте ещё раз через минуту.\n\nПодробности: " . $err . $where);
     }
-    studio_fail((int)$r['http'] >= 400 ? (int)$r['http'] : 502, '⚠️ ' . $err . $where);
+    studio_fail((int)$r['http'] >= 400 ? (int)$r['http'] : 502, studio_llm_error_text((int)$r['http'], $err) . "\n\nПодробности: " . $err . $where);
 }
 
 $calls = $r['tool_calls'];

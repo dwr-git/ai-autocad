@@ -199,7 +199,7 @@ else:
 # === Фирменная тема внутри редактора ===
 
 # Фирменная тема внутри редактора (studio/bridge/dwr_theme.rs, один на все наши программы): тёмная тема получает
-# тёмно-синие поверхности и фиолетовый акцент панели помощника, пока на странице выбрана «Фирменная».
+# графитовые поверхности и приглушённый фиолетовый акцент, пока на странице выбрана «Фирменная».
 U = 'crates/ui-egui/src/'
 shutil.copyfile(ROOT / 'studio/bridge/dwr_theme.rs', ROOT / U / 'dwr_theme.rs')
 edit(U + 'lib.rs', 'pub mod theme;\n', 'pub mod theme;\npub mod dwr_theme;\n', 'фирменная тема: модуль')
@@ -215,7 +215,7 @@ def brand_tokens(path, keep=(), **kinds):
     lost = [f for f in list(how) + list(keep) if f not in fields]
     if lost or len(fields) < 15:
         stop(path, 'фирменная тема: цвета', f'нет полей: {lost}, всего {len(fields)}')
-    fixed = {'solid': 'crate::dwr_theme::VIOLET', 'hover': 'crate::dwr_theme::VIOLET_HOVER', 'white': 'Color32::WHITE'}
+    fixed = {'solid': 'crate::dwr_theme::VIOLET', 'hover': 'crate::dwr_theme::VIOLET_HOVER', 'white': 'Color32::WHITE', 'ink': 'Color32::from_rgb(0x16, 0x12, 0x28)'}
     rows = ''.join(f'            {f}: ' + (fixed.get(how.get(f)) or f'crate::dwr_theme::{how.get(f, "auto")}(self.{f})') + ',\n' for f in fields if f not in keep)
     (ROOT / path).write_text(s + f"""
 impl Tokens {{
