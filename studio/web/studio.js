@@ -2280,6 +2280,92 @@
     fonts.then((n) => { if (n.length) { console.info('AI Чертежи: шрифтов загружено', n.length); return fontsChanged(); } return null; });
   }
 
+  // >>> paste-kit 1 >>> (общий для всех программ, кроме AI Фото, где свой: /studio/web/studio.js)
+  // Снимок экрана или скопированная картинка: Ctrl+V вставляет её в документ, даже если курсор стоит в поле помощника.
+  (() => {
+    const drop = (file, x, y) => {
+      const c = document.getElementById('cadcraft_canvas');
+      if (!c) throw new Error('редактор ещё не загрузился');
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      const r = c.getBoundingClientRect();
+      const o = { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + r.width * x, clientY: r.top + r.height * y };
+      for (const t of ['dragenter', 'dragover', 'drop']) c.dispatchEvent(new DragEvent(t, o));
+    };
+    const NAME = 'Снимок экрана.png';
+    const put = (data) => PC.exec('pasteimage', { data });
+    const DONE = '';
+    async function png(file) {
+      if (file.type === 'image/png') return new File([file], NAME, { type: 'image/png' });
+      const bmp = await createImageBitmap(file);
+      const c = document.createElement('canvas');
+      c.width = bmp.width; c.height = bmp.height;
+      c.getContext('2d').drawImage(bmp, 0, 0);
+      const b = await new Promise((done) => c.toBlob(done, 'image/png'));
+      if (!b) throw new Error('картинку не удалось прочитать');
+      return new File([b], NAME, { type: 'image/png' });
+    }
+    const b64 = (file) => new Promise((done, fail) => {
+      const r = new FileReader();
+      r.onload = () => done(String(r.result).split(',')[1] || '');
+      r.onerror = () => fail(new Error('картинку не удалось прочитать'));
+      r.readAsDataURL(file);
+    });
+    async function insert(file) {
+      try {
+        const f = await png(file);
+        const data = await b64(f);
+        try { await put(data, f); } catch (e) {
+          // Документа ещё нет: создаём чистый и вставляем в него.
+          if (!/no (open |active )?(document|drawing|workbook|presentation)|документ|disabled|not available|unavailable/i.test(String((e && e.message) || e))) throw e;
+          await PC.exec('file.new', {});
+          await sleep(400);
+          await put(data, f);
+        }
+        if (DONE) toast(DONE);
+        backToEditor();
+      } catch (e) { toast('Не удалось вставить картинку: ' + ((e && e.message) || e), true); }
+    }
+    // Редактор узнаёт о Ctrl+V, только если в буфере не картинка: иначе он искал бы её в своём пустом буфере и ругался.
+    let held = null;
+    let swallow = false;
+    let timer = 0;
+    const flush = () => {
+      clearTimeout(timer);
+      const h = held;
+      held = null;
+      if (h) h.target.dispatchEvent(new KeyboardEvent('keydown', h.init));
+    };
+    window.addEventListener('keydown', (e) => {
+      if (!e.isTrusted || e.code !== 'KeyV' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || !PC.ready() || root.contains(e.target)) return;
+      e.stopImmediatePropagation();
+      held = { target: e.target, init: { key: e.key, code: e.code, keyCode: e.keyCode, which: e.which, ctrlKey: e.ctrlKey, metaKey: e.metaKey, repeat: e.repeat, bubbles: true, cancelable: true, composed: true } };
+      swallow = false;
+      clearTimeout(timer);
+      timer = setTimeout(flush, 150);
+    }, true);
+    window.addEventListener('keyup', (e) => {
+      if (e.code !== 'KeyV' || !swallow) return;
+      swallow = false;
+      e.stopImmediatePropagation();
+    }, true);
+    window.addEventListener('paste', (e) => {
+      const cd = e.clipboardData;
+      if (!cd || !PC.ready() || (e.target.closest && e.target.closest('.st-fb, .st-ask, .st-files'))) { flush(); return; }
+      // Скопировано вместе с текстом (из Word, Excel, с сайта) — вставляет сам редактор.
+      const item = [...cd.types].includes('text/plain') ? null : [...cd.items].find((i) => i.kind === 'file' && i.type.startsWith('image/'));
+      const file = item && item.getAsFile();
+      if (!file) { flush(); return; }
+      clearTimeout(timer);
+      swallow = !!held;
+      held = null;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      insert(file);
+    }, true);
+  })();
+  // <<< paste-kit 1 <<<
+
   // >>> feedback-kit 2 >>> (общий для всех программ: правится в ai-word/studio/build/feedback-kit, ставится apply.py)
   // ------------------------------------------------------------------ жук и лампочка: сообщения разработчику
   // «Жук» — сообщить об ошибке (со снимком экрана), «лампочка» — предложить идею. Сообщения уходят в
