@@ -667,3 +667,28 @@ body.studio-open .st-bar { left: calc((100% - var(--st-w)) / 2); width: min(640p
 .st-msg details { margin-top: 8px; }
 .st-msg summary { cursor: pointer; font-size: 12.5px; color: var(--st-text-dim); }
 .st-msg details div { margin-top: 6px; font-size: 12px; line-height: 1.4; color: var(--st-text-dim); }
+
+/* === Общее для всех программ (work/kit/v5): название, версия и домик === */
+.st-top { display: flex; align-items: center; gap: 9px; padding: 11px 14px 0 18px; min-height: 45px; box-sizing: border-box; }
+.st-top > b { font: 650 15px var(--st-font); color: var(--st-text); letter-spacing: -.005em; white-space: nowrap; }
+.st-ver { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 0; border-radius: 8px; cursor: pointer; font: 600 12px var(--st-font); font-variant-numeric: tabular-nums;
+  color: var(--st-text-dim); background: color-mix(in srgb, var(--st-text) 9%, transparent); white-space: nowrap; }
+.st-ver[hidden] { display: none; }
+.st-ver i { width: 7px; height: 7px; border-radius: 50%; background: #5fc48f; }
+.st-ver:hover { color: var(--st-text); }
+.st-ver.old { color: #2a1c00; background: #f0b45a; }
+.st-ver.old i { background: #8a5200; }
+.st-top .st-home { margin: 0 0 0 auto; padding: 0; width: 34px; height: 34px; display: grid; place-items: center; align-self: center; border-radius: 10px; color: var(--st-text); }
+.st-top .st-home:hover { background: color-mix(in srgb, var(--st-text) 12%, transparent); text-decoration: none; }
+.st-top .st-home svg { width: 23px; height: 23px; fill: currentColor; stroke: none; }
+.st-ver:focus-visible, .st-fab-home:focus-visible { outline: 2px solid var(--st-accent-text); outline-offset: 2px; }
+/* Панель свёрнута: домик остаётся над круглой кнопкой помощника. */
+.st-fab-home { position: fixed; right: 29px; bottom: 88px; z-index: 49; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 13px; cursor: pointer; display: grid; place-items: center;
+  color: var(--st-text); background: var(--st-surface); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); transition: opacity .2s; }
+#studio-root[data-theme="brand"] .st-fab-home { background: #2f2f35; }
+.st-fab-home svg { width: 21px; height: 21px; fill: currentColor; }
+#studio-root.open .st-fab-home, #studio-root:not(.ready) .st-fab-home { opacity: 0; pointer-events: none; }
+/* Длинные имена файлов переносятся, а не распирают панель. */
+.st-log { overflow-x: hidden; }
+.st-log > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.st-hints-head b { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

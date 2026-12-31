@@ -598,7 +598,8 @@ function studio_llm_no_tools_error(string $err): bool
  */
 function studio_llm_chat(array &$cfg, array $messages, array $tools, array $opt, ?callable $beat = null, ?callable $enrich = null): array
 {
-    $noTools = studio_llm_cache_get('notools|' . $cfg['url'] . '|' . $cfg['model'], 86400) !== null;
+    $noTools = studio_llm_cache_get('notools|' . $cfg['url'] . '|' . $cfg['model'], 86400) !== null
+        || studio_llm_cache_get('losttools|' . $cfg['url'] . '|' . $cfg['model'], 3600) !== null;
     $textTools = false;
     $tools = studio_llm_wire($tools, 'tools');
     $messages = studio_llm_wire_history($messages);
@@ -662,7 +663,23 @@ function studio_llm_chat(array &$cfg, array $messages, array $tools, array $opt,
                 $cfg['api'] = $api;
                 studio_llm_cache_put('models|' . $cfg['url'] . '|auto', ['models' => null, 'api' => $api]);
             }
-            return studio_llm_normalize($api, $res, $cfg['model'], $r['http'], $textTools);
+            $answer = studio_llm_normalize($api, $res, $cfg['model'], $r['http'], $textTools);
+            // «Вызываю инструмент» — а самого вызова нет: сервер модели или шлюз его потерял. Человек видел бы
+            // молчание. Повторяем ту же просьбу, описав инструменты текстом, и дальше на час остаёмся на этом способе.
+            if ($tools && !$answer['tool_calls'] && !$answer['badArgs'] && ($answer['content'] === '' || in_array($answer['finish'], ['tool_calls', 'function_call'], true)) && $answer['finish'] !== 'length') {
+                $asText = studio_llm_history_as_text($messages);
+                $asText[0]['content'] = (string)$asText[0]['content'] . studio_llm_text_tools_prompt($tools);
+                $again = studio_llm_chat_once($cfg, $api, $asText, $opt, $beat, $enrich);
+                if ($again['ok'] && ($again['content'] !== '' || $again['tool_calls'])) {
+                    $again['textTools'] = true;
+                    $again['debug'] = 'повтор текстом; первый ответ: ' . $answer['debug'];
+                    if ($again['tool_calls'] || str_contains($again['content'], '{')) {
+                        studio_llm_cache_put('losttools|' . $cfg['url'] . '|' . $cfg['model'], ['since' => time()]);
+                    }
+                    return $again;
+                }
+            }
+            return $answer;
         }
         $err = $r['error'];
         if (is_array($res) && isset($res['error'])) {
@@ -1067,12 +1084,31 @@ function studio_llm_normalize(string $api, array $res, string $model, int $http,
     }
     $calls = [];
     $badArgs = false;
-    foreach ((array)($msg['tool_calls'] ?? []) as $c) {
-        $fn = is_array($c) ? ($c['function'] ?? null) : null;
-        if (!is_array($fn) || !isset($fn['name'])) {
+    // Обычно это список {function: {name, arguments}}, но шлюзы пересобирают его по-своему: один вызов без списка,
+    // {name, arguments} без обёртки, строка JSON, старое поле function_call.
+    $given = $msg['tool_calls'] ?? ($choice['tool_calls'] ?? []);
+    if (is_string($given)) {
+        $given = studio_llm_json_soft($given);
+    }
+    $given = is_array($given) ? $given : [];
+    if (isset($given['function']) || isset($given['name'])) {
+        $given = [$given];
+    }
+    if (!$given && is_array($msg['function_call'] ?? null)) {
+        $given = [$msg['function_call']];
+    }
+    foreach ($given as $c) {
+        if (is_string($c)) {
+            $c = studio_llm_json_soft($c);
+        }
+        $fn = is_array($c) ? ($c['function'] ?? $c) : null;
+        if (is_string($fn)) {
+            $fn = str_starts_with(trim($fn), '{') ? studio_llm_json_soft($fn) : ['name' => $fn] + $c;
+        }
+        if (!is_array($fn) || !is_string($fn['name'] ?? null) || $fn['name'] === '') {
             continue;
         }
-        $args = $fn['arguments'] ?? [];
+        $args = $fn['arguments'] ?? ($fn['parameters'] ?? ($fn['args'] ?? []));
         if (is_string($args)) {
             // Параметры, оборванные на полуслове или с ошибкой, нельзя превращать в пустые: команда выполнится не так.
             $decoded = trim($args) === '' ? [] : studio_llm_json_soft($args);
@@ -1094,6 +1130,25 @@ function studio_llm_normalize(string $api, array $res, string $model, int $http,
     }
     // Размышления модели (<think>…</think>) пользователю не показываем.
     $content = trim((string)preg_replace('#<think>[\s\S]*?</think>#', '', (string)$content));
+    // Вызов, оставшийся в «размышлениях»: некоторые серверы кладут его туда вместе с рассуждением.
+    if (!$calls && $content === '') {
+        foreach (['reasoning_content', 'reasoning', 'thinking'] as $k) {
+            if (is_string($msg[$k] ?? null) && preg_match('~<tool_call>[\s\S]*|<function=[\s\S]*~', $msg[$k], $hidden)) {
+                $content = $hidden[0];
+                break;
+            }
+        }
+    }
+    // Модель зациклилась и пишет одно и то же: оставляем начало, панель попросит ответить заново.
+    if (preg_match_all('~(.{3,60}?)\1{9,}~u', $content, $loops, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+        foreach ($loops as $l) {
+            if (preg_match('~\p{L}{2}~u', $l[1][0])) { // черта из дефисов — не зацикливание
+                $content = trim(substr($content, 0, $l[0][1]));
+                $finish = 'length';
+                break;
+            }
+        }
+    }
     // Вызовы инструментов, которые модель написала текстом (разметка Qwen/GLM/Hermes): если сервер
     // их не разобрал — разбираем сами; если разобрал, но оставил обрывки в тексте — убираем их,
     // чтобы в панели не появлялись сообщения вроде «</function>».
@@ -1114,5 +1169,7 @@ function studio_llm_normalize(string $api, array $res, string $model, int $http,
         'raw' => $res,
         'badArgs' => $badArgs,
         'textTools' => $textTools,
+        // Пустой ответ: что именно пришло от сервера модели — попадёт в сообщение об ошибке.
+        'debug' => !$calls && $content === '' ? 'finish=' . $finish . ' ' . mb_substr((string)json_encode($msg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 0, 500) : '',
     ];
 }

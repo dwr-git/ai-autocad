@@ -196,6 +196,34 @@ else:
     _p.write_text(_s, encoding='utf-8')
     done.append('+ слова каркаса')
 
+# Картинки из PDF (сканы чертежей) кладутся в чертёж, а не пропускаются (studio/bridge/pdf_picture.rs).
+shutil.copyfile(ROOT / 'studio/bridge/pdf_picture.rs', ROOT / 'crates/io/src/pdf_read/picture.rs')
+P = 'crates/io/src/pdf_read.rs'
+edit(P, 'mod fill;\n', 'mod fill;\nmod picture;\n', 'картинки из PDF: модуль')
+edit(P, '    fn draw_image(&mut self, _: Image<\'a, \'_>, _: Affine) {\n        self.flush_text();\n        self.filled.clear();\n        self.left_out(LeftOut::Image);\n    }\n',
+     """    fn draw_image(&mut self, image: Image<'a, '_>, to_page: Affine) {
+        self.flush_text();
+        self.filled.clear();
+        if self.failure.is_some() {
+            return;
+        }
+        match picture::place(self.pictures, &image, to_page, self.opts.unit) {
+            Some((kind, shown)) => {
+                self.pictures += 1;
+                self.add("0", Color::ByLayer, Lineweight::ByLayer, kind, 0);
+                if let Some((key, raster)) = shown {
+                    self.drawing.rasters.insert_ole(key, raster);
+                }
+            }
+            None => self.left_out(LeftOut::Image),
+        }
+    }
+""", 'картинки из PDF')
+edit(P, '    left_out: BTreeMap<LeftOut, usize>,\n', '    left_out: BTreeMap<LeftOut, usize>,\n    pictures: usize,\n', 'картинки из PDF: счёт')
+edit(P, '            left_out: BTreeMap::new(),\n', '            left_out: BTreeMap::new(),\n            pictures: 0,\n', 'картинки из PDF: счёт с нуля')
+edit('crates/engine/src/cmd/exchange.rs', '"PDF page 1 has no editable vector content; scanned drawings need manual tracing".to_string()', '"На первой странице PDF нет ни линий, ни картинок, которые можно открыть в чертеже".to_string()', 'PDF без содержимого')
+edit('crates/engine/src/cmd/exchange.rs', 'format!("PDF page 1 has no editable vector content; scanned drawings need manual tracing. {notes}")', '"Эту страницу PDF не удалось прочитать как чертёж. Откройте её в AI PDF, сохраните картинкой и вставьте сюда (Ctrl+V)".to_string()', 'PDF без содержимого: подробности')
+
 # === Фирменная тема внутри редактора ===
 
 # Фирменная тема внутри редактора (studio/bridge/dwr_theme.rs, один на все наши программы): тёмная тема получает

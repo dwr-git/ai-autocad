@@ -322,6 +322,7 @@ echo json_encode([
     'textTools' => $textTools || !empty($r['textTools']) || count($textCalls) > 0,
     'finish' => $r['finish'],
     'broken' => $broken,
+    'debug' => (string)($r['debug'] ?? ''),
     'rawText' => mb_substr((string)(is_array($r['raw'] ?? null) ? ($r['raw']['choices'][0]['message']['content'] ?? ($r['raw']['message']['content'] ?? '')) : ''), 0, 2000),
     'usage' => [
         'prompt_tokens' => $r['usage']['prompt'],

@@ -30,7 +30,8 @@
   const fromRoot = (p) => { try { return new URL(p, window.STUDIO_ROOT || document.baseURI).href; } catch { return p; } };
   CFG.api = fromRoot(CFG.api);
   CFG.files = CFG.files ? fromRoot(CFG.files) : CFG.files;
-  CFG.homeUrl = fromRoot(CFG.homeUrl || '../');
+  // Домик ведёт в панель управления ('../' — прежнее значение из старых настроек).
+  CFG.homeUrl = fromRoot(!CFG.homeUrl || CFG.homeUrl === '../' ? '/dashboard' : CFG.homeUrl);
   // Редактор сам читает адрес домика из настроек.
   window.STUDIO_CONFIG = Object.assign(window.STUDIO_CONFIG || {}, { homeUrl: CFG.homeUrl });
 
@@ -381,7 +382,7 @@
     <div class="st-veil" aria-hidden="true"></div>
     <div class="st-drop" aria-hidden="true"><span>Отпустите, чтобы открыть в редакторе</span></div>
     <aside class="st-panel" aria-label="Помощник">
-      <button type="button" class="st-home" data-ref="homeBtn" title="Выйти из программы ко всем приложениям"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Все приложения</button>
+      <div class="st-top"><b>AI Чертежи</b><button type="button" class="st-ver" data-ref="ver" hidden><i></i><span></span></button><button type="button" class="st-home" data-ref="homeBtn" title="В панель управления" aria-label="Домой, в панель управления"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 1.9 11.6h2.9v8.2c0 .7.5 1.2 1.2 1.2h4v-6.2h4V21h4c.7 0 1.2-.5 1.2-1.2v-8.2h2.9z"/></svg></button></div>
       <header class="st-head">
         <div class="st-logo st-brain st-raised-sm" aria-hidden="true">${BRAIN}</div>
         <div class="st-title"><b>Помощник</b><small data-ref="sub">Загрузка редактора…</small></div>
@@ -446,6 +447,7 @@
         <div class="st-row"><button type="button" class="st-mini" data-ref="askCancel">Отмена</button><button type="submit" class="st-mini primary" data-ref="askOk">OK</button></div>
       </form>
     </div>
+    <button type="button" class="st-fab-home" data-ref="fabHome" title="В панель управления" aria-label="Домой, в панель управления"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 1.9 11.6h2.9v8.2c0 .7.5 1.2 1.2 1.2h4v-6.2h4V21h4c.7 0 1.2-.5 1.2-1.2v-8.2h2.9z"/></svg></button>
     <button class="st-fab st-brain" data-ref="fab" title="Помощник" aria-label="Открыть помощника">${BRAIN}<span class="st-badge" aria-hidden="true"></span></button>
     <div class="st-bar" data-ref="bar" role="dialog" aria-label="Быстрая строка помощника">
       <div class="st-bar-answer" data-ref="barAnswer"></div>
@@ -456,7 +458,7 @@
       </div>
     </div>`;
   const $ = (name) => root.querySelector(`[data-ref="${name}"]`);
-  $('homeBtn').onclick = () => { location.href = CFG.homeUrl; };
+  $('homeBtn').onclick = $('fabHome').onclick = () => { location.href = CFG.homeUrl; };
   const log = $('log');
   const input = $('input');
 
@@ -587,11 +589,22 @@
     d.innerHTML = `<span class="st-dot"></span><div class="st-act-text"><b>${esc(title)}</b>${detail ? `<small>${esc(detail)}</small>` : ''}</div>`;
     return add(d);
   }
+  // Ошибки редактора приходят по-английски: человеку — словами, модели — как есть.
+  function ruError(text) {
+    const t = String(text || '');
+    if (/no (active |open )?(document|drawing|workbook|presentation|project|session)|document (is )?not open/i.test(t)) return 'Сначала откройте файл';
+    if (/no (active )?selection|nothing (is )?selected|needs a selection/i.test(t)) return 'Сначала нужно что-то выделить';
+    if (/is disabled|not available|unavailable|cannot run now/i.test(t)) return 'Эта команда сейчас недоступна';
+    if (/invalid param|missing param|unknown param|must be|expected/i.test(t) && !/[а-яё]/i.test(t)) return 'Не подошли настройки команды, пробую иначе';
+    if (/unknown command|no such command|not found/i.test(t) && !/[а-яё]/i.test(t)) return 'Такой команды нет, ищу другую';
+    return t;
+  }
   function cardResult(d, ok, error, undoable) {
     if (!ok) {
       d.classList.add('fail');
       const s = d.querySelector('small') || d.querySelector('.st-act-text').appendChild(document.createElement('small'));
-      s.textContent = error;
+      s.textContent = ruError(error);
+      s.title = String(error || '');
       return;
     }
     if (undoable) {
@@ -856,25 +869,35 @@
   function outgoing() {
     const start = Math.min(Math.max(0, turnStart), convo.length);
     const older = [];
+    // Что сделано по прошлой просьбе, дописывается к следующему сообщению человека: свои слова модель повторяет
+    // как образец, и вместо вызова инструмента начинала писать «[Сделано: …]».
+    const journal = [];
+    let carry = '';
+    const closeJournal = () => { if (journal.length) carry = '[Журнал панели — автоматически. По прошлой просьбе выполнено: ' + clip(journal.join('; '), 900) + ']\n\n'; journal.length = 0; };
     for (const m of convo.slice(0, start)) {
       if (m.role === 'tool') continue;
       if (m.role === 'user') {
         if (AUTO_MSG.test(String(m.content || ''))) continue;
-        older.push({ role: 'user', content: clip(String(m.content || '').replace(AUTO_STATE, ''), 1500) });
+        closeJournal();
+        older.push({ role: 'user', content: carry + clip(String(m.content || '').replace(AUTO_STATE, ''), 1500) });
+        carry = '';
       } else if (m.role === 'assistant') {
         const text = plainText(m.content);
-        const names = [...new Set((m.tool_calls || []).map((c) => c.function && c.function.name).filter(Boolean))];
         const acts = (m.tool_calls || []).map(callBrief).filter(Boolean);
-        const line = [text ? clip(text, 1200) : '', acts.length ? '[Сделано: ' + clip(acts.join('; '), 700) + ']' : (!text && names.length ? '[Смотрел: ' + names.join(', ') + ']' : '')].filter(Boolean).join('\n');
+        if (acts.length) journal.push(...acts);
+        const line = text ? clip(text, 1200) : '';
         if (!line) continue;
         const last = older[older.length - 1];
         if (last && last.role === 'assistant') last.content = squeeze(last.content + '\n' + line, 5000);
         else older.push({ role: 'assistant', content: line });
       }
     }
+    closeJournal();
     const recent = older.slice(-16);
     while (recent.length && recent[0].role !== 'user') recent.shift();
-    const out = recent.concat(convo.slice(start).map((m) => ({ ...m })));
+    const now = convo.slice(start).map((m) => ({ ...m }));
+    if (carry && now[0] && now[0].role === 'user') now[0].content = carry + now[0].content;
+    const out = recent.concat(now);
     // Только последний снимок экрана: картинки тяжёлые.
     let images = 0;
     for (let i = out.length - 1; i >= 0; i--) {
@@ -1067,7 +1090,7 @@
   // Последние ответы модели как есть — прикладываются к сообщению об ошибке, чтобы было видно, что пошло не так.
   const agentTrace = [];
   const noteTrace = (j, calls) => {
-    agentTrace.push({ t: new Date().toISOString().slice(11, 19), finish: j.finish || '', ...(j.broken ? { broken: true } : {}), text: clip(String(j.rawText || (j.message || {}).content || ''), 700), calls: calls.map((c) => clip(((c.function || {}).name || '') + ' ' + JSON.stringify((c.function || {}).arguments || {}), 300)) });
+    agentTrace.push({ t: new Date().toISOString().slice(11, 19), finish: j.finish || '', ...(j.broken ? { broken: true } : {}), ...(j.debug ? { debug: clip(String(j.debug), 600) } : {}), text: clip(String(j.rawText || (j.message || {}).content || ''), 700), calls: calls.map((c) => clip(((c.function || {}).name || '') + ' ' + JSON.stringify((c.function || {}).arguments || {}), 300)) });
     if (agentTrace.length > 12) agentTrace.shift();
   };
   // Модель иногда вместо действия пишет человеку «код» или только обещает сделать. Возвращает, что ей ответить.
@@ -1076,6 +1099,7 @@
   const turnAsk = () => String((convo[turnStart] || {}).content || '').replace(AUTO_STATE, '');
   const looksCode = (t) => /```[\s\S]*?(```|$)/.test(t) || /^\s*[[{][\s\S]*"[\w.-]+"\s*:/m.test(t);
   function nudgeFor(j, content) {
+    if (!content && j.finish !== 'length' && !j.broken) return NUDGE + 'Ответ пришёл пустым: ни вызова инструмента, ни текста. Выполни просьбу: вызови нужный инструмент; если всё уже сделано — напиши итог одной фразой.';
     if (j.finish === 'length') return NUDGE + 'Твой ответ не поместился и оборвался. Раздели работу на части: один короткий вызов инструмента за раз, без длинных списков и пояснений.';
     if (j.broken) return NUDGE + 'Вызов инструмента написан с ошибкой и не выполнен. Вызови его ещё раз штатно: одно имя инструмента и правильные параметры, без пояснений вокруг.';
     if (content && !/[а-яё]/i.test(content) && /[а-яё]/i.test(turnAsk())) return NUDGE + 'Пользователь этого не поймёт. Если собирался вызвать инструмент — вызови его штатно; если задача выполнена — напиши итог одной фразой по-русски.';
@@ -1113,6 +1137,7 @@
           calls = inlineCalls(content);
           if (calls.length) content = content.replace(/\{[\s\S]*\}/, '').trim();
         }
+        content = content.replace(/\[(?:Сделано|Смотрел|Журнал панели)[^\]\n]*(?:\]|$)/gm, '').trim();
         noteTrace(j, calls);
         if (calls.length) nudges = 0;
         else {
@@ -2129,6 +2154,46 @@
     }
   }
 
+  // ------------------------------------------------------------------ версия программы
+  // Номер сборки — рядом с названием. Зелёная точка — открыта последняя сборка с сервера; если там уже новее,
+  // номер превращается в кнопку «обновить».
+  const Version = (() => {
+    const mine = Number(document.documentElement.dataset.build) || 0;
+    let date = '';
+    let newest = mine;
+    let asked = 0;
+    const b = $('ver');
+    function paint() {
+      if (!mine) return;
+      const old = newest > mine;
+      b.hidden = false;
+      b.classList.toggle('old', old);
+      b.querySelector('span').textContent = old ? `${mine} → ${newest} обновить` : String(mine);
+      b.title = old ? `Открыта сборка ${mine}, на сервере уже ${newest}. Нажмите, чтобы обновить страницу.` : `Сборка ${mine}${date ? ' от ' + date : ''}. Это последняя сборка на сервере.`;
+      b.setAttribute('aria-label', b.title);
+      $('fab').title = `AI Чертежи, сборка ${mine}. Открыть помощника`;
+    }
+    async function check() {
+      if (Date.now() - asked < 60000) return;
+      asked = Date.now();
+      try {
+        const r = await fetch(fromRoot('index.php'), { cache: 'no-store', credentials: 'same-origin' });
+        const m = r.ok && /data-build="(\d+)"/.exec(await r.text());
+        if (m) { newest = Math.max(mine, Number(m[1])); paint(); }
+      } catch { /* нет связи: проверим в другой раз */ }
+    }
+    b.onclick = () => {
+      if (newest > mine) location.reload();
+      else { asked = 0; check().then(() => { if (newest <= mine) toast(b.title); }); }
+    };
+    paint();
+    fetch('studio/version.json', { cache: 'no-store' }).then((v) => (v.ok ? v.json() : null)).then((v) => { if (v && v.date) { date = String(v.date).split('-').reverse().join('.'); paint(); } }).catch(() => {});
+    setTimeout(check, 4000);
+    setInterval(check, 600000);
+    window.addEventListener('focus', check);
+    return { mine };
+  })();
+
   async function status() {
     try {
       const r = await fetch(CFG.api, { credentials: 'same-origin' });
@@ -2137,22 +2202,6 @@
         if (Number(j.ctx) > 0) CTX = Number(j.ctx);
         if (j.source) $('sub').title = 'Откуда взята модель: ' + j.source;
         $('sub').textContent = 'Модель: ' + j.model;
-        fetch('studio/version.json', { cache: 'no-store' }).then((v) => (v.ok ? v.json() : null)).then((v) => {
-          if (!v || !v.build) return;
-          const d = String(v.date || '').split('-').reverse().join('.');
-          $('sub').textContent = 'Модель: ' + j.model + ' · сборка ' + v.build + (d ? ' от ' + d : '');
-          const pageBuild = document.documentElement.dataset.build;
-          if (pageBuild && pageBuild !== String(v.build)) {
-            const page = +pageBuild, server = +v.build;
-            if (page > server) {
-              msg('note', `Страница — от сборки ${esc(pageBuild)}, а файлы на сервере частично остались от сборки ${esc(String(v.build))}: ` +
-                'программа заливки, похоже, пропустила файлы того же размера. Удалите старую папку на сервере целиком и залейте новую ' +
-                '(или включите в программе «перезаписывать всегда»).');
-            } else {
-              msg('note', `Открыта старая копия страницы из кэша браузера (сборка ${esc(pageBuild)}), а на сервере уже сборка ${esc(String(v.build))}. Нажмите <b>Ctrl+F5</b>, чтобы загрузить новую.`);
-            }
-          }
-        }).catch(() => {});
       }
       else $('sub').textContent = j.login ? 'Нужно войти в систему' : (j.error || 'Нет связи с помощником');
     } catch {
