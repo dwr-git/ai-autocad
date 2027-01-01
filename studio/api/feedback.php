@@ -888,6 +888,15 @@ details pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;font:12px
 ::placeholder{color:rgba(255,255,255,.35)}
 .reply .was{font-size:12.5px;color:var(--mut)}
 .link{background:none;padding:0;color:var(--mut);text-decoration:underline dotted;font-size:12.5px}.link:hover{background:none;color:var(--ink)}
+.paste{background:var(--glass);border-radius:20px;padding:18px 20px;margin:0 0 14px;display:grid;gap:12px}
+.paste[hidden]{display:none}
+.paste .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.paste textarea{width:100%;min-height:150px;max-height:46vh;resize:vertical;border:0;outline:0;background:rgba(0,0,0,.28);border-radius:12px;padding:11px 13px;font:12.5px/1.5 ui-monospace,Consolas,monospace}
+.paste textarea:focus{background:rgba(0,0,0,.4);box-shadow:0 0 0 2px rgba(102,126,234,.7)}
+.paste .hint{color:var(--mut);font-size:13px}.paste .hint.err{color:var(--bug)}
+.paste ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:44vh;overflow:auto}
+.paste li{display:grid;gap:2px;font-size:13.5px;overflow-wrap:anywhere}.paste li span{color:var(--mut);font-size:12.5px}.paste li.bad span{color:var(--bug)}
+body.drop::after{content:'Отпустите файл: replies.json или пакет .zip';position:fixed;inset:14px;border-radius:24px;border:2px dashed rgba(255,255,255,.5);background:rgba(10,10,15,.72);display:grid;place-items:center;font-size:20px;z-index:8;pointer-events:none}
 .empty{padding:60px 0;text-align:center;color:var(--mut)}
 .view{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
 .view img{max-width:96vw;max-height:96vh;border-radius:12px}
@@ -906,7 +915,7 @@ details pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;font:12px
   <div class="bar">
     <button class="primary" id="exNew" title="Архив с новыми сообщениями и снимками — его можно отправить разработчику">Выгрузить новые</button>
     <button id="exOpen" title="Все сообщения, на которые ещё нет ответа, включая уже выгруженные">Выгрузить всё без ответа</button>
-    <button id="upReplies" title="Файл replies.json с ответами: пользователи увидят их в своих программах">Загрузить ответы</button>
+    <button id="upReplies" aria-expanded="false" aria-controls="paste" title="Вставить текст ответов или выбрать файл replies.json: пользователи увидят ответы в своих программах">Загрузить ответы</button>
     <button id="upPack" title="Архив, выгруженный на другом сервере (например, у компании)">Загрузить пакет с другого сервера</button>
     <span class="spacer"></span>
     <button id="reload">Обновить</button>
@@ -914,6 +923,17 @@ details pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;font:12px
     <input type="file" id="filePack" accept=".zip,application/zip" hidden>
   </div>
   <div id="note"></div>
+  <section class="paste" id="paste" aria-label="Загрузить ответы" hidden>
+    <textarea id="pasteText" spellcheck="false" aria-label="Текст ответов" placeholder="Вставьте сюда текст ответов (Ctrl+V)"></textarea>
+    <div class="hint" id="pasteHint" aria-live="polite"></div>
+    <ul id="pasteList"></ul>
+    <div class="row">
+      <button class="primary" id="pasteSend" disabled>Отправить ответы</button>
+      <button id="pasteFile">Выбрать файл</button>
+      <span class="spacer"></span>
+      <button class="link" id="pasteClose">Закрыть</button>
+    </div>
+  </section>
   <div class="bar">
     <div class="chips" id="fState"></div>
     <div class="chips" id="fKind"></div>
@@ -1013,25 +1033,59 @@ details pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;font:12px
   $('exNew').onclick = () => exportPack('new');
   $('exOpen').onclick = () => exportPack('open');
   $('reload').onclick = () => { note(''); load(); };
-  $('upReplies').onclick = () => $('fileReplies').click();
+  $('upReplies').onclick = () => openPaste($('paste').hidden);
   $('upPack').onclick = () => $('filePack').click();
   $('fApp').onchange = () => { filter.app = $('fApp').value; render(); };
-  $('fileReplies').onchange = async () => {
-    const f = $('fileReplies').files[0]; $('fileReplies').value = '';
-    if (!f) return;
+  // ---- ответы: вставкой из буфера, файлом или перетаскиванием
+  const HINT = 'Вставьте текст ответов целиком или выберите файл replies.json. Перед отправкой покажу, кому что уйдёт.';
+  let ready = [];
+  function openPaste(on) {
+    $('paste').hidden = !on; $('upReplies').setAttribute('aria-expanded', String(on));
+    if (on) { check(); $('pasteText').focus(); }
+  }
+  /** Текст → список ответов. Терпит всё, что прилипает при копировании из чата: пояснения вокруг, ограду ```, одиночный ответ. */
+  function parseReplies(text) {
+    const src = text.replace(/[\uFEFF\u200B]/g, '').replace(/\u00A0/g, ' ').trim();
+    const list = (d) => (Array.isArray(d) ? d : d && Array.isArray(d.replies) ? d.replies : d && typeof d.id === 'string' ? [d] : null);
+    const tries = [src];
+    for (const m of src.matchAll(/```[a-z]*\s*([\s\S]*?)```/gi)) tries.push(m[1]);
+    for (const [o, c] of [['{', '}'], ['[', ']']]) { const i = src.indexOf(o), j = src.lastIndexOf(c); if (i >= 0 && j > i) tries.push(src.slice(i, j + 1)); }
+    for (const t of tries) { try { const l = list(JSON.parse(t)); if (l) return l.filter((r) => r && typeof r.id === 'string'); } catch (e) { /* пробуем следующий вид */ } }
+    return null;
+  }
+  const isBlank = (r) => !String(r.status ?? '').trim() && !String(r.text ?? '').trim();
+  function check() {
+    const text = $('pasteText').value;
+    const hint = (t, err) => { $('pasteHint').textContent = t; $('pasteHint').classList.toggle('err', !!err); };
+    ready = []; $('pasteList').innerHTML = '';
+    if (!text.trim()) hint(HINT);
+    else {
+      const all = parseReplies(text);
+      if (!all) hint(/"?replies"?|"id"/.test(text) ? 'Текст скопирован не целиком или повреждён: скопируйте его ещё раз от первой скобки { до последней }.' : 'Здесь нет ответов. Нужен текст из файла replies.json — он начинается со скобки {.', true);
+      else {
+        const full = all.filter((r) => !isBlank(r));
+        const known = new Map(items.map((it) => [it.id, it]));
+        ready = full.filter((r) => known.has(r.id));
+        const lost = full.length - ready.length, blank = all.length - full.length;
+        hint(`Ответов к отправке: ${ready.length}.` + (lost ? ` На этом сервере нет обращений: ${lost} — возможно, ответы для другого сервера.` : '') + (blank ? ` Пустых: ${blank}, они не отправятся.` : ''), !ready.length);
+        $('pasteList').innerHTML = full.map((r) => { const it = known.get(r.id); return `<li class="${it ? '' : 'bad'}"><span>${it ? esc(it.appName || it.app) + ' · ' + esc(statuses[r.status] || statuses.info || '') + (r.build ? ' · сборка ' + esc(r.build) : '') + (it.reply ? ' · прежний ответ заменится' : '') + ' · «' + esc(String(it.text).slice(0, 90)) + (String(it.text).length > 90 ? '…' : '') + '»' : '№ ' + esc(r.id) + ' — нет на этом сервере'}</span>${esc(r.text ?? '')}</li>`; }).join('');
+      }
+    }
+    $('pasteSend').disabled = !ready.length;
+  }
+  $('pasteText').oninput = check;
+  $('pasteFile').onclick = () => $('fileReplies').click();
+  $('pasteClose').onclick = () => { $('pasteText').value = ''; openPaste(false); };
+  $('pasteSend').onclick = async () => {
+    $('pasteSend').disabled = true;
     try {
-      const data = JSON.parse(await f.text());
-      const replies = Array.isArray(data) ? data : data.replies;
-      if (!Array.isArray(replies)) throw new Error('в файле нет списка replies');
-      const j = await (await post({ action: 'replies', replies })).json();
+      const j = await (await post({ action: 'replies', replies: ready })).json();
       if (!j.ok) throw new Error(j.error);
-      note(`Ответов принято: ${j.applied}.` + (j.empty ? ` Пустых пропущено: ${j.empty}.` : '') + (j.unknown.length ? `\nНе найдены сообщения: ${j.unknown.join(', ')}` : ''), j.unknown.length > 0);
-      load();
-    } catch (e) { note('Не удалось загрузить ответы: ' + e.message, true); }
+      note(`Ответов отправлено: ${j.applied}. Пользователи увидят их в своих программах.` + (j.unknown.length ? `\nНе найдены сообщения: ${j.unknown.join(', ')}` : ''), j.unknown.length > 0);
+      $('pasteText').value = ''; openPaste(false); load();
+    } catch (e) { note('Не удалось загрузить ответы: ' + e.message, true); $('pasteSend').disabled = false; }
   };
-  $('filePack').onchange = async () => {
-    const f = $('filePack').files[0]; $('filePack').value = '';
-    if (!f) return;
+  async function takePack(f) {
     note('Загружаю пакет…');
     try {
       const j = await (await post(f, 'import')).json();
@@ -1039,7 +1093,28 @@ details pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;font:12px
       note(`Пакет с сервера «${j.origin}»: добавлено ${j.added}, пропущено (уже есть или повреждено) ${j.skipped}.`);
       load();
     } catch (e) { note('Не удалось загрузить пакет: ' + e.message, true); }
-  };
+  }
+  async function takeFile(f) {
+    if (!f) return;
+    if (/\.zip$/i.test(f.name)) { takePack(f); return; }
+    if (f.size > 8e6 || /^(image|video|audio)\//.test(f.type)) { note(`Файл «${f.name}» не подходит: нужен replies.json с ответами или пакет .zip.`, true); return; }
+    try { const t = await f.text(); note(''); $('pasteText').value = t; openPaste(true); } catch (e) { note('Не удалось прочитать файл: ' + e.message, true); }
+  }
+  for (const id of ['fileReplies', 'filePack']) $(id).onchange = () => { const f = $(id).files[0]; $(id).value = ''; if (f) (id === 'filePack' ? takePack : takeFile)(f); };
+  // Ctrl+V в любом месте страницы; в полях ответа вставка остаётся обычной.
+  document.addEventListener('paste', (e) => {
+    const d = e.clipboardData; if (!d) return;
+    const field = e.target.closest && e.target.closest('textarea, input');
+    if (d.files.length) { e.preventDefault(); takeFile(d.files[0]); return; }
+    if (field) return;
+    const t = d.getData('text/plain');
+    if (t.trim()) { e.preventDefault(); note(''); $('pasteText').value = t; openPaste(true); }
+  });
+  const hasFile = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  document.addEventListener('dragover', (e) => { if (hasFile(e)) { e.preventDefault(); document.body.classList.add('drop'); } });
+  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
+  document.addEventListener('drop', (e) => { document.body.classList.remove('drop'); if (hasFile(e)) { e.preventDefault(); takeFile(e.dataTransfer.files[0]); } });
+
   $('list').onclick = async (e) => {
     const shot = e.target.closest('[data-shot]');
     if (shot) { $('view').querySelector('img').src = API + '?action=shot&id=' + shot.dataset.shot; $('view').classList.add('on'); return; }
